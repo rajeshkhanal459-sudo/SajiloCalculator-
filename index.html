@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sajilo Calculator</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googleapis.com https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://firebasestorage.googleapis.com; media-src 'self' data: blob: https://firebasestorage.googleapis.com; connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://firebasestorage.googleapis.com https://www.google.com wss://*.firebaseio.com; font-src 'self' data:; frame-src https://www.google.com https://*.firebaseapp.com;">
+<style>
+body{margin:0;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+
+/* Light Scientific Calculator matching reference */
+.calc{
+  background:#ffffff;
+  color:#222222;
+  max-width:420px;
+  margin:0 auto;
+  padding:16px 14px 22px;
+  min-height:100vh;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+}
+.calcDispWrap{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  padding:16px 8px 14px;
+  border-bottom:1px solid #e6e6e6;
+  margin-bottom:14px;
+}
+#calcExprSub{
+  text-align:right;
+  font-size:15px;
+  color:#888888;
+  min-height:20px;
+  margin-bottom:4px;
+  word-break:break-all;
+}
+#disp{
+  width:100%;
+  background:transparent;
+  color:#181818;
+  font-size:52px;
+  font-weight:400;
+  text-align:right;
+  border:none;
+  padding:0;
+  box-sizing:border-box;
+  outline:none;
+}
+.sciBtns{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:4px;
+  margin-bottom:8px;
+}
+.calc .sciBtn{
+  height:42px;
+  background:transparent;
+  color:#333333;
+  border:none;
+  border-radius:10px;
+  font-size:16px;
+  font-weight:400;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.calc .sciBtn.activeMode{
+  color:#ff6a00;
+  font-weight:600;
+}
+.calc .sciBtn sub, .calc .sciBtn sup{
+  font-size:10px;
+}
+.mainBtns{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:6px;
+  align-items:center;
+}
+.calc button{
+  height:54px;
+  font-size:22px;
+  border-radius:14px;
+  border:none;
+  background:transparent;
+  color:#202020;
+  cursor:pointer;
+  font-weight:400;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+}
+.calc button.orgTxt{
+  color:#ff6a00;
+  font-weight:500;
+}
+.calc button.eqCircle{
+  width:52px;
+  height:52px;
+  margin:0 auto;
+  border-radius:50%;
+  background:#ff6a00;
+  color:#ffffff;
+  font-size:26px;
+  font-weight:400;
+}
+.calc button:active{
+  background:rgba(0,0,0,.06);
+  transform:scale(.96);
+}
+.calc button.eqCircle:active{
+  background:#e85d00;
+  opacity:.95;
+}
+
+/* Home / Chats List Page */
+#homePage{display:none;max-width:380px;margin:0 auto;padding:15px;height:100vh;box-sizing:border-box;flex-direction:column}
+.topBar{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #222;gap:5px}
+.homeBackBtn{background:#2c2c2c;color:#fff;border:1px solid #3a3a3a;border-radius:10px;padding:7px 11px;font-size:17px;font-weight:bold;cursor:pointer;flex-shrink:0;line-height:1}
+.homeBackBtn:active{opacity:.7}
+.meChip{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0}
+.meChip img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #ff9500;flex-shrink:0}
+.smallPill{background:#222;color:#fff;border:1px solid #333;border-radius:10px;padding:8px 9px;font-size:12px;height:auto;font-weight:bold;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.smallPill.orgBtn{background:#ff9500;color:#000;border:none}
+#searchBox{width:100%;padding:11px 12px;border-radius:12px;border:none;background:#1c1c1c;color:#fff;font-size:14px;box-sizing:border-box;margin:10px 0}
+#chatList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.chatRow{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:#141414;cursor:pointer;position:relative}
+.chatRow:active{background:#222}
+.chatRow img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1.5px solid #333}
+.chatMeta{flex:1;min-width:0}
+.chatTop{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.chatName{font-size:15px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatTime{font-size:11px;color:#888;flex-shrink:0}
+.chatLast{font-size:13px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+
+/* Chat Box Page */
+#chatPage{display:none;max-width:380px;margin:0 auto;padding:15px;height:100vh;box-sizing:border-box;flex-direction:column}
+#msgs{flex:1;overflow-y:auto;background:#111;border-radius:10px;padding:10px;margin:10px 0}
+.msg{padding:8px 10px;border-radius:10px;margin:6px 0;max-width:78%;word-break:break-word;position:relative;width:fit-content;font-size:15px}
+.me{background:#ff9500;margin-left:auto;text-align:right;color:#000}
+.other{background:#333;color:#fff}
+.msg img{width:100%;max-height:260px;object-fit:cover;border-radius:8px;margin-top:5px;display:block}
+.msg audio{width:100%;margin-top:5px;max-width:240px}
+.purgedNote{display:inline-block;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.28);font-size:12px;font-style:italic;margin-top:4px}
+#chatInput{width:100%;padding:12px;border-radius:10px;border:none;background:#222;color:#fff;font-size:16px;box-sizing:border-box}
+.row{display:flex;gap:6px;margin-top:8px;align-items:center}
+#sendBtn{flex:1;padding:12px;background:#ff9500;color:#000;font-weight:bold;border:none;border-radius:10px;font-size:15px;height:48px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.iconBtn{padding:10px;background:#333;color:#fff;border:none;border-radius:10px;font-size:19px;height:48px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+#backBtn{background:#2c2c2c;color:#fff;padding:8px 12px;border:1px solid #3a3a3a;border-radius:10px;font-size:18px;font-weight:bold;height:auto;cursor:pointer}
+.dlBtn{margin-top:6px;background:#fff;color:#000;padding:7px 12px;border:none;border-radius:8px;font-weight:bold;font-size:13px;height:auto;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.optBtn{margin-top:6px;margin-left:4px;background:#222;color:#fff;padding:6px 9px;border:none;border-radius:8px;font-size:12px;height:auto;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+.optBtn.dangerCloud{background:#7a1616;color:#ffe0e0;font-weight:bold}
+
+.modalBox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.84);backdrop-filter:blur(3px);justify-content:center;align-items:center;z-index:100}
+.modalCard{background:linear-gradient(145deg,#242424,#181818);border:1px solid rgba(255,149,0,.28);box-shadow:0 14px 35px rgba(0,0,0,.7);padding:20px 18px;border-radius:18px;text-align:center;width:315px;max-width:92%;max-height:86vh;overflow-y:auto}
+.modalHeaderRow{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.topLeftBackBtn{background:#2c2c2c;color:#fff;border:1px solid #3c3c3c;border-radius:10px;padding:6px 10px;font-size:16px;font-weight:bold;height:34px !important;margin:0 !important;line-height:1;cursor:pointer;flex-shrink:0}
+.topLeftBackBtn:active{opacity:.75}
+.modalCard input{width:100%;padding:10px;border-radius:10px;border:none;background:#333;color:#fff;font-size:15px;box-sizing:border-box;margin-top:8px}
+.idInput{font-weight:bold;color:#ff9500 !important;text-align:center;letter-spacing:1px}
+.modalCard button{height:40px;border-radius:11px;font-size:14px;margin:6px 3px 0;padding:0 14px;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.infoBox{margin-top:10px;padding:10px;border-radius:12px;background:#141414;border:1px dashed #444;font-size:12px;color:#ccc;text-align:left}
+.settingSection{margin-top:12px;padding:12px;border-radius:12px;background:#151515;border:1px solid #2b2b2b;text-align:left}
+.settingTitle{font-size:14px;font-weight:bold;color:#ff9500;margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.policyBox{margin-top:8px;padding:10px;border-radius:10px;background:#111;border:1px solid #292929;font-size:12px;line-height:1.55;color:#ccc;text-align:left;max-height:150px;overflow-y:auto}
+.foundCard{margin-top:12px;padding:10px;border-radius:12px;background:#1b1b1b;border:1px solid #ff9500;display:none;align-items:center;gap:10px;text-align:left}
+.foundCard img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+
+.msg .optWrap{display:none}
+.msg.show-opt .optWrap{display:block}
+.replyQuote{background:rgba(0,0,0,.22);border-left:3px solid #111;padding:6px 8px;border-radius:6px;font-size:13px;margin-bottom:6px;text-align:left}
+.other .replyQuote{border-left-color:#ff9500;background:rgba(0,0,0,.35)}
+.msgTime{font-size:11px;opacity:.75;text-align:right;margin-top:4px}
+.tick{font-weight:bold}.tick.seen{color:#0288D1}
+.me .tick.seen{color:#004d40}
+.reactions{margin-top:5px;font-size:15px;background:rgba(0,0,0,.25);display:inline-block;padding:2px 8px;border-radius:15px}
+#emojiBox{display:none;background:#222;border-radius:12px;padding:10px;margin-top:8px;font-size:22px;line-height:1.7}
+#emojiBox span{cursor:pointer;padding:4px}
+#recBar{display:none;background:#ff3b30;color:#fff;text-align:center;padding:8px;border-radius:10px;margin-top:8px;font-weight:bold;font-size:14px}
+#toastBar{display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#262626;color:#fff;border:1px solid #ff9500;padding:8px 14px;border-radius:12px;font-size:13px;z-index:200;max-width:88%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+*{ -webkit-tap-highlight-color:transparent; }
+body{ -webkit-user-select:none; user-select:none; }
+.msgText, .replyQuote{ -webkit-user-select:text; user-select:text; }
+</style>
+</head>
+<body>
+
+<div id="toastBar" role="status" aria-live="polite"></div>
+
+<!-- 1. CALCULATOR (Light Scientific Theme) -->
+<div class="calc" id="calcPage">
+  <div class="calcDispWrap">
+    <div id="calcExprSub"></div>
+    <input id="disp" readonly value="0" aria-label="Calculator display">
+  </div>
+
+  <div class="sciBtns">
+    <button type="button" class="sciBtn" id="btn2nd" onclick="toggle2nd()">2nd</button>
+    <button type="button" class="sciBtn" id="btnDeg" onclick="toggleDegRad()">deg</button>
+    <button type="button" class="sciBtn" id="btnSin" onclick="applyTrig('sin')">sin</button>
+    <button type="button" class="sciBtn" id="btnCos" onclick="applyTrig('cos')">cos</button>
+    <button type="button" class="sciBtn" id="btnTan" onclick="applyTrig('tan')">tan</button>
+  </div>
+
+  <div class="mainBtns">
+    <button type="button" class="sciBtn" id="btnPow" onclick="add('^')">x<sup style="font-size:11px">y</sup></button>
+    <button type="button" class="sciBtn" id="btnLog" onclick="applyFunc('lg')">lg</button>
+    <button type="button" class="sciBtn" id="btnLn" onclick="applyFunc('ln')">ln</button>
+    <button type="button" onclick="add('(')">(</button>
+    <button type="button" onclick="add(')')">)</button>
+
+    <button type="button" class="sciBtn" id="btnSqrt" onclick="applyFunc('sqrt')">√x</button>
+    <button type="button" class="orgTxt" onclick="clr()">C</button>
+    <button type="button" class="orgTxt" onclick="back()" aria-label="Backspace" title="Backspace">
+      <svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="#ff6a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 4H8L2 10l6 6h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>
+        <line x1="15" y1="7.5" x2="10.5" y2="12.5"/>
+        <line x1="10.5" y1="7.5" x2="15" y2="12.5"/>
+      </svg>
+    </button>
+    <button type="button" class="orgTxt" onclick="applyPercent()">%</button>
+    <button type="button" class="orgTxt" onclick="add('/')">÷</button>
+
+    <button type="button" class="sciBtn" onclick="applyFactorial()">x!</button>
+    <button type="button" onclick="add('7')">7</button>
+    <button type="button" onclick="add('8')">8</button>
+    <button type="button" onclick="add('9')">9</button>
+    <button type="button" class="orgTxt" onclick="add('*')">×</button>
+
+    <button type="button" class="sciBtn" onclick="applyReciprocal()">¹/x</button>
+    <button type="button" onclick="add('4')">4</button>
+    <button type="button" onclick="add('5')">5</button>
+    <button type="button" onclick="add('6')">6</button>
+    <button type="button" class="orgTxt" onclick="add('-')">−</button>
+
+    <button type="button" class="sciBtn" onclick="insertConst('π')">π</button>
+    <button type="button" onclick="add('1')">1</button>
+    <button type="button" onclick="add('2')">2</button>
+    <button type="button" onclick="add('3')">3</button>
+    <button type="button" class="orgTxt" onclick="add('+')">+</button>
+
+    <button type="button" class="orgTxt" onclick="swapSignOrMode()" aria-label="Toggle sign" title="Toggle sign">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 3l4 4-4 4"/>
+        <path d="M21 7H9a4 4 0 0 0-4 4v1"/>
+        <path d="M7 21l-4-4 4-4"/>
+        <path d="M3 17h12a4 4 0 0 0 4-4v-1"/>
+      </svg>
+    </button>
+    <button type="button" class="sciBtn" style="font-style:italic;font-family:Georgia,serif;font-size:19px" onclick="insertConst('e')">e</button>
+    <button type="button" onclick="add('0')">0</button>
+    <button type="button" onclick="add('.')">.</button>
+    <button type="button" class="eqCircle" onclick="equal()">=</button>
+  </div>
+</div>
+
+<!-- 2. CHATS LIST & OWN PROFILE -->
+<div id="homePage">
+  <div class="topBar">
+    <button type="button" class="homeBackBtn" onclick="showCalc()" title="पछाडि जानुहोस् (क्याल्कुलेटर)">←</button>
+    <div class="meChip" onclick="openMyProfileModal()" title="आफ्नो प्रोफाइल र आईडी मिलाउनुहोस्">
+      <img id="myAvatar" src="" alt="My avatar">
+      <div style="min-width:0">
+        <b id="myProfileName" style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">User name</b>
+        <small id="myIdBadge" style="color:#ff9500;font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ID: -</small>
+      </div>
+    </div>
+    <button type="button" class="smallPill orgBtn" onclick="openFindUserModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <span>खोज्नुहोस्</span>
+    </button>
+    <button type="button" class="smallPill" onclick="openSettingsModal()" title="सेटिङ" aria-label="सेटिङ">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+    <button type="button" class="smallPill" onclick="showCalc()" title="लक गर्नुहोस्" aria-label="लक गर्नुहोस्">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </button>
+  </div>
+
+  <input id="searchBox" placeholder="च्याट लिस्टमा User name खोज्नुहोस्..." oninput="renderChatList()">
+  <div id="chatList"></div>
+</div>
+
+<!-- 3. INDIVIDUAL CHAT BOX -->
+<div id="chatPage">
+  <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #222">
+    <button type="button" id="backBtn" onclick="backToHome()" title="च्याट लिस्टमा फर्कनुहोस्">←</button>
+    <img id="partnerPic" src="" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #ff9500">
+    <div style="flex:1;min-width:0">
+      <b id="partnerName" style="font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">साथी</b>
+      <small id="partnerSubInfo" style="color:#888;font-size:12px">Offline</small>
+    </div>
+  </div>
+
+  <input type="file" id="myAvatarInput" accept="image/*" style="display:none" onchange="saveMyAvatarPic(this)">
+  <div id="msgs"></div>
+
+  <div id="replyBar" style="display:none;background:#222;border-left:3px solid #ff9500;padding:8px 10px;border-radius:8px;margin-bottom:8px;position:relative">
+    <small id="replyName" style="color:#ff9500;font-weight:bold"></small><br>
+    <small id="replyText" style="color:#ccc"></small>
+    <span onclick="cancelReply()" style="position:absolute;right:10px;top:8px;font-size:18px;cursor:pointer">✕</span>
+  </div>
+
+  <input id="chatInput" placeholder="Message लेख्नुहोस्..." autocomplete="off">
+
+  <div id="emojiBox">
+    <span onclick="addEmoji('😂')">😂</span><span onclick="addEmoji('❤️')">❤️</span>
+    <span onclick="addEmoji('👍')">👍</span><span onclick="addEmoji('🙏')">🙏</span>
+    <span onclick="addEmoji('😍')">😍</span><span onclick="addEmoji('😢')">😢</span>
+    <span onclick="addEmoji('🔥')">🔥</span><span onclick="addEmoji('🎉')">🎉</span>
+    <span onclick="addEmoji('😡')">😡</span><span onclick="addEmoji('👋')">👋</span>
+    <span onclick="addEmoji('💕')">💕</span><span onclick="addEmoji('😊')">😊</span>
+  </div>
+
+  <div id="recBar">Recording... (अधिकतम ६० सेकेन्ड) — रोक्न Stop थिच्नुहोस्</div>
+
+  <div class="row">
+    <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="sendPhoto(this)">
+    <input type="file" id="audioFileInput" accept="audio/*" style="display:none" onchange="sendAudioFile(this)">
+    <button type="button" class="iconBtn" onclick="document.getElementById('photoInput').click()" title="फोटो छान्नुहोस्" aria-label="फोटो छान्नुहोस्">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+    </button>
+    <button type="button" class="iconBtn" id="voiceBtn" onclick="toggleVoice()" title="भ्वाइस रेकर्ड गर्नुहोस्" aria-label="भ्वाइस रेकर्ड गर्नुहोस्">
+      <svg id="micIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </button>
+    <button type="button" class="iconBtn" onclick="document.getElementById('audioFileInput').click()" title="अडियो फाइल छान्नुहोस्" aria-label="अडियो फाइल छान्नुहोस्">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+    </button>
+    <button type="button" class="iconBtn" onclick="toggleEmoji()" title="इमोजी" aria-label="इमोजी">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+        <line x1="9" y1="9" x2="9.01" y2="9"/>
+        <line x1="15" y1="9" x2="15.01" y2="9"/>
+      </svg>
+    </button>
+    <button type="button" id="sendBtn" onclick="sendMsg()">
+      <span>Send</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div id="settingsBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button type="button" class="topLeftBackBtn" onclick="closeSettingsModal()" title="Back">←</button>
+      <p style="font-size:19px;font-weight:bold;margin:0;color:#ff9500;flex:1;text-align:center">सेटिङ र सुरक्षा</p>
+      <span style="width:34px"></span>
+    </div>
+
+    <div class="settingSection">
+      <p class="settingTitle">क्याल्कुलेटरको पिन नम्बर फेर्ने</p>
+      <small style="color:#aaa;display:block">४ देखि ८ अङ्कको नयाँ पिन राख्नुहोस् (डिफल्ट पिन: <b style="color:#fff">1234</b>)</small>
+      <input id="newCalcPinInput" type="password" class="idInput" maxlength="8" inputmode="numeric" placeholder="नयाँ पिन (जस्तै: 2580)">
+      <div id="calcPinStatus" style="font-size:12px;color:#4CAF50;margin-top:5px;min-height:15px"></div>
+      <button type="button" onclick="saveNewCalculatorPin()" style="background:#ff9500;color:#000;font-weight:bold;width:100%;margin-top:4px">क्याल्कुलेटर पिन सेभ</button>
+    </div>
+
+    <div class="settingSection">
+      <p class="settingTitle">User name र Pin फेर्ने</p>
+      <small style="color:#aaa;display:block">रजिस्टर गर्दा बनाएको User name र Pin अपडेट गर्नुहोस्</small>
+      <input id="setUserNameInput" class="idInput" maxlength="20" placeholder="User name (जस्तै: Devrapal)">
+      <input id="setCurrentPinInput" type="password" class="idInput" maxlength="12" inputmode="numeric" placeholder="Current Pin">
+      <input id="setNewPinInput" type="password" class="idInput" maxlength="12" inputmode="numeric" placeholder="New Pin (४ देखि १२ अङ्क)">
+      <div id="accountSettingStatus" style="font-size:12px;color:#4CAF50;margin-top:5px;min-height:15px"></div>
+      <button type="button" onclick="saveUserNameAndPinFromSettings()" style="background:#ff9500;color:#000;font-weight:bold;width:100%;margin-top:4px">User name र Pin सेभ</button>
+    </div>
+
+    <div class="settingSection">
+      <p class="settingTitle">प्राइभेसी पोलिसी र डेटा व्यवस्थापन</p>
+      <div class="policyBox">
+        <b>१. अफलाइन क्याल्कुलेटर:</b> इन्टरनेट नभए पनि क्याल्कुलेटर र पिन अनलक पूर्ण रूपमा चल्छ।<br><br>
+        <b>२. च्याट र मिडिया:</b> च्याट Realtime Database मा र मिडिया Firebase Storage मा रहन्छ।<br><br>
+        <b>३. लोकल डेटा नियन्त्रण:</b> तलको बटन थिचेर यस डिभाइसको लोकल डेटा मेटाउन सक्नुहुन्छ।
+      </div>
+      <button type="button" onclick="wipeAllLocalPrivacyData()" style="background:#5c1818;color:#ffb3b3;font-weight:bold;width:100%;margin-top:8px">सबै लोकल डेटा मेटाउने</button>
+    </div>
+  </div>
+</div>
+
+<div id="setupIdBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button id="setupCancelBtn" type="button" class="topLeftBackBtn" onclick="closeSetupIdModal()" title="Back" style="display:none">←</button>
+      <p id="setupModalTitle" style="font-size:19px;font-weight:bold;margin:0;color:#ff9500;flex:1;text-align:center">Login</p>
+      <span id="setupHeaderSpacer" style="width:34px;display:none"></span>
+    </div>
+    <p style="font-size:12px;color:#ccc;margin:6px 0 0">पुरानो प्रयोगकर्ताले आफ्नो User name र Pin राख्नुहोस्, वा नयाँ आईडी बनाउन Register थिच्नुहोस्।</p>
+    <input id="loginUserNameInput" class="idInput" maxlength="20" placeholder="User name">
+    <input id="loginPinInput" type="password" class="idInput" maxlength="12" inputmode="numeric" placeholder="Pin">
+    <div id="setupErrorText" style="font-size:12px;color:#ff5252;margin-top:6px;min-height:15px"></div>
+    <div>
+      <button type="button" id="loginSubmitBtn" onclick="loginExistingUser()" style="background:#ff9500;color:#000;font-weight:bold;width:100%">Login</button>
+      <button type="button" id="openRegisterBtn" onclick="openRegisterModal()" style="background:#333;color:#ff9500;border:1px solid #ff9500;font-weight:bold;width:100%">Register</button>
+    </div>
+  </div>
+</div>
+
+<div id="registerBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button type="button" class="topLeftBackBtn" onclick="closeRegisterModal()" title="Back">←</button>
+      <p style="font-size:19px;font-weight:bold;margin:0;color:#ff9500;flex:1;text-align:center">Register</p>
+      <span style="width:34px"></span>
+    </div>
+    <input id="regUserIdInput" class="idInput" maxlength="20" placeholder="User name">
+    <input id="regPinInput" type="password" class="idInput" maxlength="12" inputmode="numeric" placeholder="Create Pin">
+    <div id="registerErrorText" style="font-size:12px;color:#ff5252;margin-top:6px;min-height:15px"></div>
+    <div>
+      <button type="button" id="registerSubmitBtn" onclick="registerNewUserId()" style="background:#ff9500;color:#000;font-weight:bold;width:100%">Register</button>
+      <button type="button" onclick="switchRegisterToLogin()" style="background:#333;color:#ff9500;border:1px solid #ff9500;font-weight:bold;width:100%">Login</button>
+    </div>
+  </div>
+</div>
+
+<div id="myProfileBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button type="button" class="topLeftBackBtn" onclick="closeMyProfileBox()" title="Back">←</button>
+      <p style="font-size:19px;font-weight:bold;margin:0;color:#ff9500;flex:1;text-align:center">मेरो प्रोफाइल</p>
+      <span style="width:34px"></span>
+    </div>
+    <div class="infoBox">
+      <div><b>User name:</b> <span id="profileModalNameText" style="color:#ff9500;font-weight:bold"></span></div>
+      <button type="button" onclick="copyMyUserId()" style="background:#333;color:#fff;height:32px;font-size:12px;margin-top:8px;padding:0 12px">User name कपी</button>
+      <button type="button" onclick="openEditMyIdFromProfile()" style="background:#333;color:#ff9500;border:1px solid #ff9500;height:32px;font-size:12px;margin-top:8px;padding:0 12px">खाता बदल्ने</button>
+      <div id="profileCopyStatus" style="font-size:11px;color:#4CAF50;margin-top:5px;min-height:14px"></div>
+    </div>
+    <div>
+      <button type="button" onclick="document.getElementById('myAvatarInput').click()" style="background:#ff9500;color:#000;font-weight:bold;width:100%">फोटो बदल्ने</button>
+    </div>
+  </div>
+</div>
+
+<div id="findUserBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button type="button" class="topLeftBackBtn" onclick="closeFindUserBox()" title="Back">←</button>
+      <p style="font-size:19px;font-weight:bold;margin:0;color:#ff9500;flex:1;text-align:center">साथी खोज्नुहोस्</p>
+      <span style="width:34px"></span>
+    </div>
+    <p style="font-size:12px;color:#ccc;margin:6px 0 0">साथीको User name लेखेर खोज्नुहोस्</p>
+    <input id="findUserIdInput" class="idInput" maxlength="20" placeholder="साथीको User name">
+    <div id="findUserStatus" style="font-size:12px;color:#aaa;margin-top:6px;min-height:16px"></div>
+
+    <div id="foundUserCard" class="foundCard">
+      <img id="foundUserPic" src="" alt="">
+      <div style="flex:1;min-width:0">
+        <b id="foundUserName" style="font-size:15px;display:block"></b>
+      </div>
+      <button type="button" onclick="addFoundUserToChats()" style="background:#ff9500;color:#000;font-weight:bold;margin:0;height:36px;padding:0 12px;font-size:13px">च्याट गर्ने</button>
+    </div>
+
+    <div style="margin-top:8px">
+      <button type="button" onclick="searchUserById()" style="background:#ff9500;color:#000;font-weight:bold;width:100%">खोज्नुहोस्</button>
+    </div>
+  </div>
+</div>
+
+<div id="delChatBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button type="button" class="topLeftBackBtn" onclick="closeDeleteChatModal()" title="Back">←</button>
+      <p style="font-size:17px;margin:0;color:#ff9500;flex:1;text-align:center">च्याट लिस्टबाट हटाउने?</p>
+      <span style="width:34px"></span>
+    </div>
+    <p id="delChatTargetLabel" style="font-size:13px;color:#ccc;margin:10px 0"></p>
+    <button type="button" style="background:#ff3b30;color:#fff;font-weight:bold;width:100%" onclick="confirmDeleteChatFromList()">च्याट हटाउने</button>
+  </div>
+</div>
+
+<div id="delBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button type="button" class="topLeftBackBtn" onclick="closeDelete()" title="Back">←</button>
+      <p id="delModalTitle" style="font-size:17px;margin:0;flex:1;text-align:center">यो म्यासेज मेटाउने हो?</p>
+      <span style="width:34px"></span>
+    </div>
+    <p id="delModalSub" style="font-size:12px;color:#bbb;margin:8px 0"></p>
+    <button type="button" style="background:#ff3b30;color:#fff;font-weight:bold;width:100%" onclick="confirmDelete()">मेटाउने</button>
+  </div>
+</div>
+
+<div id="editBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button type="button" class="topLeftBackBtn" onclick="closeEdit()" title="Back">←</button>
+      <p style="margin:0;font-size:17px;flex:1;text-align:center">म्यासेज सच्याउनुहोस्</p>
+      <span style="width:34px"></span>
+    </div>
+    <input id="editInput">
+    <div>
+      <button type="button" style="background:#ff9500;color:#000;font-weight:bold;width:100%" onclick="confirmEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="fwdBox" class="modalBox">
+  <div class="modalCard">
+    <div class="modalHeaderRow">
+      <button type="button" class="topLeftBackBtn" onclick="closeFwd()" title="Back">←</button>
+      <p style="margin:0;font-size:17px;flex:1;text-align:center">Forward</p>
+      <span style="width:34px"></span>
+    </div>
+    <p style="font-size:13px;color:#ccc;margin:8px 0">यही च्याटमा Forward गर्ने?</p>
+    <button type="button" style="background:#ff9500;color:#000;font-weight:bold;width:100%" onclick="confirmFwd()">Forward</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+window.addEventListener("error", function(ev) {
+  if (ev && ev.target && ev.target.tagName === "SCRIPT") {
+    ev.preventDefault();
+  }
+}, true);
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+<script>
+// ============================================================
+// HASH
+// ============================================================
+function fallbackHash(str){
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  const s = String(str || "");
+  for(let i = 0; i < s.length; i++){
+    const ch = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+async function sha256Hex(text){
+  const s = String(text);
+  if(window.crypto && window.crypto.subtle && window.isSecureContext){
+    try {
+      const msgBuffer = new TextEncoder().encode(s);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch(e){ return fallbackHash(s); }
+  }
+  return fallbackHash(s);
+}
+
+const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
+let calcPinHash = localStorage.getItem("calcPinHash") || DEFAULT_PIN_HASH;
+if(localStorage.getItem("calcUnlockPin")) localStorage.removeItem("calcUnlockPin");
+
+// ============================================================
+// FIREBASE INIT & DYNAMIC SDK LOADER
+// ============================================================
+let auth = null, db = null, storage = null, firebaseReady = false;
+let currentAuthUid = null;
+let authListenerAttached = false;
+let sdkLoadingPromise = null;
+
+function ensureFirebaseSdkLoaded(){
+  if(typeof firebase !== "undefined" && firebase.apps && firebase.database){
+    return Promise.resolve(true);
+  }
+  if(sdkLoadingPromise) return sdkLoadingPromise;
+
+  const urls = [
+    "https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js",
+    "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js",
+    "https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js",
+    "https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"
+  ];
+
+  sdkLoadingPromise = new Promise(resolve => {
+    let idx = 0;
+    function loadNext(){
+      if(idx >= urls.length){
+        sdkLoadingPromise = null;
+        resolve(typeof firebase !== "undefined" && Boolean(firebase.database));
+        return;
+      }
+      const existing = document.querySelector(`script[src="${urls[idx]}"]`);
+      if(existing){
+        idx++;
+        loadNext();
+        return;
+      }
+      const sc = document.createElement("script");
+      sc.src = urls[idx++];
+      sc.async = false;
+      sc.onload = loadNext;
+      sc.onerror = loadNext;
+      document.body.appendChild(sc);
+    }
+    loadNext();
+  });
+
+  return sdkLoadingPromise;
+}
+
+function initFirebaseSafe(){
+  if(firebaseReady && db) return true;
+  try {
+    if(typeof firebase !== "undefined" && firebase.apps && firebase.database){
+      const firebaseConfig = {
+        apiKey: "AIzaSyBKnM8TD05yyymf57INqW7DTzyP3NB74r4",
+        authDomain: "sajilo-chat-ddc39.firebaseapp.com",
+        databaseURL: "https://sajilo-chat-ddc39-default-rtdb.firebaseio.com",
+        projectId: "sajilo-chat-ddc39",
+        storageBucket: "sajilo-chat-ddc39.firebasestorage.app",
+        messagingSenderId: "111486102138",
+        appId: "1:111486102138:web:afed7843df18e9c7dba9c3"
+      };
+      if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth ? firebase.auth() : null;
+      db = firebase.database();
+      storage = firebase.storage ? firebase.storage() : null;
+      firebaseReady = Boolean(db);
+
+      if(auth && !authListenerAttached){
+        authListenerAttached = true;
+        auth.onAuthStateChanged(user => {
+          if(user){
+            currentAuthUid = user.uid;
+            if(myUserId && myName){
+              publishMyUserToFirebase();
+              attachUserChatsListener();
+            }
+          } else {
+            auth.signInAnonymously().catch(() => {});
+          }
+        });
+      }
+      if(auth && !auth.currentUser) auth.signInAnonymously().catch(() => {});
+      else if(auth && auth.currentUser) currentAuthUid = auth.currentUser.uid;
+
+      return firebaseReady;
+    }
+  } catch(e){
+    firebaseReady = false;
+  }
+  return false;
+}
+
+// ============================================================
+// HELPERS & SAFE SVG ICONS
+// ============================================================
+let toastTimer = null;
+function showToast(msg){
+  const el = document.getElementById('toastBar');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+}
+
+let autoRefreshCooldownTimer = null;
+let canAutoRefreshFromNotice = true;
+
+function scheduleInstantRefreshFromNotice(fallbackMsg){
+  if(!canAutoRefreshFromNotice) return;
+  canAutoRefreshFromNotice = false;
+
+  clearTimeout(autoRefreshCooldownTimer);
+  autoRefreshCooldownTimer = setTimeout(() => {
+    canAutoRefreshFromNotice = true;
+  }, 3000);
+
+  setTimeout(async () => {
+    await refreshOnlineState(false);
+    if(firebaseReady && db){
+      showToast("जडान पुनः ताजा भयो — अब म्यासेज पठाउन सक्नुहुन्छ");
+    } else if(fallbackMsg){
+      showToast(fallbackMsg);
+    }
+  }, 200);
+}
+
+const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46' viewBox='0 0 46 46'>" +
+  "<rect width='46' height='46' rx='23' fill='#333333'/>" +
+  "<circle cx='23' cy='17' r='7.5' fill='#ffffff'/>" +
+  "<path d='M10 38c0-6.5 5.8-11 13-11s13 4.5 13 11' fill='#ffffff'/>" +
+  "</svg>"
+);
+
+const SVG_ICONS = {
+  download: "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' y1='15' x2='12' y2='3'/></svg>",
+  trash: "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='3 6 5 6 21 6'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6'/><path d='M14 11v6'/><path d='M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/></svg>",
+  edit: "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'/></svg>",
+  reply: "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='9 17 4 12 9 7'/><path d='M20 18v-2a4 4 0 0 0-4-4H4'/></svg>",
+  forward: "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='15 17 20 12 15 7'/><path d='M4 18v-2a4 4 0 0 1 4-4h12'/></svg>",
+  stop: "<svg width='20' height='20' viewBox='0 0 24 24' fill='currentColor'><rect x='6' y='6' width='12' height='12' rx='2'/></svg>"
+};
+
+document.getElementById('myAvatar').src = DEFAULT_AVATAR;
+document.getElementById('partnerPic').src = DEFAULT_AVATAR;
+document.getElementById('foundUserPic').src = DEFAULT_AVATAR;
+
+function escapeHTML(str){
+  if(str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeUrl(url){
+  const u = String(url || "").trim();
+  if(/^data:image\//i.test(u)) return u;
+  if(/^https?:\/\//i.test(u)) return u;
+  return "";
+}
+
+function sanitizeUserName(raw){
+  return String(raw || "").trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20);
+}
+function userKey(raw){ return sanitizeUserName(raw).toLowerCase(); }
+function makeDirectRoomId(idA, idB){
+  const pair = [userKey(idA), userKey(idB)].sort();
+  return "dm_" + pair[0] + "__" + pair[1];
+}
+function copyTextHelper(text, onDone){
+  if(!text) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(onDone).catch(() => fallbackCopy(text, onDone));
+  } else fallbackCopy(text, onDone);
+}
+function fallbackCopy(text, onDone){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch(e){}
+  ta.remove();
+  if(onDone) onDone();
+}
+
+// ============================================================
+// CALCULATOR
+// ============================================================
+const d = document.getElementById('disp');
+const subDisp = document.getElementById('calcExprSub');
+let is2ndMode = false;
+let isDegMode = true;
+let justEvaluated = false;
+
+const SECRET_TRIGGER_CODE = "84206046";
+const SECRET_SEQUENCE = [
+  "9842289673",
+  "9705090051",
+  "Mum- 9746964827",
+  "Baba- 9862753159",
+  "Take Care",
+  ""
+];
+let secretSeqIndex = -1;
+
+function resetSecretSequence(){
+  secretSeqIndex = -1;
+}
+
+function refreshCalcModeLabels(){
+  document.getElementById('btn2nd').classList.toggle('activeMode', is2ndMode);
+  const degBtn = document.getElementById('btnDeg');
+  degBtn.textContent = isDegMode ? 'deg' : 'rad';
+  degBtn.classList.toggle('activeMode', !isDegMode);
+  document.getElementById('btnSin').textContent = is2ndMode ? 'sin⁻¹' : 'sin';
+  document.getElementById('btnCos').textContent = is2ndMode ? 'cos⁻¹' : 'cos';
+  document.getElementById('btnTan').textContent = is2ndMode ? 'tan⁻¹' : 'tan';
+  document.getElementById('btnPow').innerHTML = is2ndMode ? 'y<sup style="font-size:11px">x</sup>' : 'x<sup style="font-size:11px">y</sup>';
+  document.getElementById('btnLog').textContent = is2ndMode ? '10ˣ' : 'lg';
+  document.getElementById('btnLn').textContent = is2ndMode ? 'eˣ' : 'ln';
+  document.getElementById('btnSqrt').textContent = is2ndMode ? 'x²' : '√x';
+}
+refreshCalcModeLabels();
+
+function toggle2nd(){ is2ndMode = !is2ndMode; refreshCalcModeLabels(); }
+function toggleDegRad(){ isDegMode = !isDegMode; refreshCalcModeLabels(); }
+function swapSignOrMode(){
+  resetSecretSequence();
+  if(!d.value || d.value === '0' || d.value === 'Error') return;
+  if(d.value.startsWith('-')) d.value = d.value.slice(1);
+  else d.value = '-' + d.value;
+}
+function add(v){
+  resetSecretSequence();
+  if(d.value === 'Error') d.value = '';
+  if(justEvaluated){
+    if(/^[0-9πe(]$/.test(v)){ d.value = ''; subDisp.textContent = ''; }
+    justEvaluated = false;
+  }
+  if(d.value === '0' && /^[0-9πe(]$/.test(v)) d.value = v;
+  else d.value += v;
+}
+function insertConst(sym){ add(sym); }
+function clr(){ resetSecretSequence(); d.value = '0'; subDisp.textContent = ''; justEvaluated = false; }
+function back(){
+  resetSecretSequence();
+  justEvaluated = false;
+  if(d.value === 'Error' || d.value.length <= 1) d.value = '0';
+  else d.value = d.value.slice(0, -1);
+}
+function formatNumber(val){
+  if(typeof val !== 'number' || !isFinite(val)) return null;
+  if(Math.abs(val) < 1e-12) return 0;
+  if(Math.abs(val) >= 1e15 || (Math.abs(val) < 1e-6 && val !== 0)){
+    return Number(val.toPrecision(10));
+  }
+  return Math.round(val * 1e10) / 1e10;
+}
+function factorialVal(n){
+  if(n < 0 || !Number.isInteger(n) || n > 170) return null;
+  let r = 1;
+  for(let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+function safeMathEval(expr){
+  let normalized = String(expr || "")
+    .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
+  if(!normalized) return null;
+  normalized = normalized
+    .replace(/(\d|\)|π|e)(?=(π|e|\())/g, '$1*')
+    .replace(/(π|e)(?=\d)/g, '$1*');
+  if(!/^[0-9+\-*/().^πe]+$/.test(normalized)) return null;
+
+  const tokens = [];
+  let i = 0;
+  while(i < normalized.length){
+    const ch = normalized[i];
+    if(ch === 'π'){ tokens.push({ type: 'num', value: Math.PI }); i++; }
+    else if(ch === 'e'){ tokens.push({ type: 'num', value: Math.E }); i++; }
+    else if((ch >= '0' && ch <= '9') || ch === '.'){
+      let numStr = '', dotCount = 0;
+      while(i < normalized.length && ((normalized[i] >= '0' && normalized[i] <= '9') || normalized[i] === '.')){
+        if(normalized[i] === '.') dotCount++;
+        numStr += normalized[i++];
+      }
+      if(dotCount > 1 || numStr === '.') return null;
+      tokens.push({ type: 'num', value: parseFloat(numStr) });
+    } else if('+-*/^()'.includes(ch)){
+      tokens.push({ type: 'op', value: ch }); i++;
+    } else return null;
+  }
+
+  let pos = 0;
+  function peek(){ return tokens[pos]; }
+  function consume(){ return tokens[pos++]; }
+  function parseExpression(){
+    let val = parseTerm();
+    if(val === null) return null;
+    while(peek() && (peek().value === '+' || peek().value === '-')){
+      const op = consume().value;
+      const rhs = parseTerm();
+      if(rhs === null) return null;
+      val = op === '+' ? val + rhs : val - rhs;
+    }
+    return val;
+  }
+  function parseTerm(){
+    let val = parsePower();
+    if(val === null) return null;
+    while(peek() && (peek().value === '*' || peek().value === '/')){
+      const op = consume().value;
+      const rhs = parsePower();
+      if(rhs === null) return null;
+      if(op === '/'){ if(rhs === 0) return null; val = val / rhs; }
+      else val = val * rhs;
+    }
+    return val;
+  }
+  function parsePower(){
+    let val = parseUnary();
+    if(val === null) return null;
+    if(peek() && peek().value === '^'){
+      consume();
+      const exp = parsePower();
+      if(exp === null) return null;
+      val = Math.pow(val, exp);
+    }
+    return val;
+  }
+  function parseUnary(){
+    if(peek() && peek().value === '+'){ consume(); return parseUnary(); }
+    if(peek() && peek().value === '-'){ consume(); const sub = parseUnary(); return sub === null ? null : -sub; }
+    return parsePrimary();
+  }
+  function parsePrimary(){
+    const tok = peek();
+    if(!tok) return null;
+    if(tok.type === 'num'){ consume(); return tok.value; }
+    if(tok.value === '('){
+      consume();
+      const inner = parseExpression();
+      if(inner === null || !peek() || peek().value !== ')') return null;
+      consume();
+      return inner;
+    }
+    return null;
+  }
+  const result = parseExpression();
+  if(result === null || pos !== tokens.length || typeof result !== 'number' || !isFinite(result)) return null;
+  return formatNumber(result);
+}
+function evalCurrentOrNumber(){
+  const raw = d.value;
+  if(!raw || raw === 'Error') return null;
+  if(/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(raw)) return parseFloat(raw);
+  return safeMathEval(raw);
+}
+function applyTrig(fn){
+  resetSecretSequence();
+  const x = evalCurrentOrNumber();
+  if(x === null){ d.value = 'Error'; return; }
+  let res = null;
+  if(!is2ndMode){
+    const rad = isDegMode ? (x * Math.PI / 180) : x;
+    if(fn === 'sin') res = Math.sin(rad);
+    if(fn === 'cos') res = Math.cos(rad);
+    if(fn === 'tan'){
+      const c = Math.cos(rad);
+      if(Math.abs(c) < 1e-12) res = null;
+      else res = Math.tan(rad);
+    }
+    subDisp.textContent = `${fn}(${x})`;
+  } else {
+    if(fn === 'sin') res = x < -1 || x > 1 ? null : Math.asin(x);
+    if(fn === 'cos') res = x < -1 || x > 1 ? null : Math.acos(x);
+    if(fn === 'tan') res = Math.atan(x);
+    if(res !== null && isDegMode) res = res * 180 / Math.PI;
+    subDisp.textContent = `${fn}⁻¹(${x})`;
+  }
+  const clean = formatNumber(res);
+  d.value = clean === null ? 'Error' : String(clean);
+  justEvaluated = true;
+}
+function applyFunc(fn){
+  resetSecretSequence();
+  const x = evalCurrentOrNumber();
+  if(x === null){ d.value = 'Error'; return; }
+  let res = null;
+  if(fn === 'lg'){
+    if(!is2ndMode){ res = x <= 0 ? null : Math.log10(x); subDisp.textContent = `lg(${x})`; }
+    else { res = Math.pow(10, x); subDisp.textContent = `10^(${x})`; }
+  } else if(fn === 'ln'){
+    if(!is2ndMode){ res = x <= 0 ? null : Math.log(x); subDisp.textContent = `ln(${x})`; }
+    else { res = Math.exp(x); subDisp.textContent = `e^(${x})`; }
+  } else if(fn === 'sqrt'){
+    if(!is2ndMode){ res = x < 0 ? null : Math.sqrt(x); subDisp.textContent = `√(${x})`; }
+    else { res = x * x; subDisp.textContent = `(${x})²`; }
+  }
+  const clean = formatNumber(res);
+  d.value = clean === null ? 'Error' : String(clean);
+  justEvaluated = true;
+}
+function applyPercent(){
+  resetSecretSequence();
+  const x = evalCurrentOrNumber();
+  if(x === null){ d.value = 'Error'; return; }
+  subDisp.textContent = `${x}%`;
+  const clean = formatNumber(x / 100);
+  d.value = clean === null ? 'Error' : String(clean);
+  justEvaluated = true;
+}
+function applyFactorial(){
+  resetSecretSequence();
+  const x = evalCurrentOrNumber();
+  if(x === null){ d.value = 'Error'; return; }
+  subDisp.textContent = `${x}!`;
+  const res = factorialVal(x);
+  d.value = res === null ? 'Error' : String(res);
+  justEvaluated = true;
+}
+function applyReciprocal(){
+  resetSecretSequence();
+  const x = evalCurrentOrNumber();
+  if(x === null || x === 0){ d.value = 'Error'; return; }
+  subDisp.textContent = `1/${x}`;
+  const clean = formatNumber(1 / x);
+  d.value = clean === null ? 'Error' : String(clean);
+  justEvaluated = true;
+}
+async function equal(){
+  const rawVal = d.value;
+
+  if(secretSeqIndex === -1 && rawVal === SECRET_TRIGGER_CODE){
+    secretSeqIndex = 0;
+    subDisp.textContent = rawVal;
+    d.value = SECRET_SEQUENCE[secretSeqIndex];
+    justEvaluated = true;
+    return;
+  }
+
+  if(secretSeqIndex >= 0 && rawVal === SECRET_SEQUENCE[secretSeqIndex]){
+    secretSeqIndex = (secretSeqIndex + 1) % SECRET_SEQUENCE.length;
+    subDisp.textContent = rawVal;
+    d.value = SECRET_SEQUENCE[secretSeqIndex];
+    justEvaluated = true;
+    return;
+  }
+
+  resetSecretSequence();
+
+  if(rawVal && /^\d{4,8}$/.test(rawVal)){
+    const h = await sha256Hex(rawVal);
+    if(h === calcPinHash || (rawVal === "1234" && calcPinHash === DEFAULT_PIN_HASH)){
+      d.value = '0';
+      subDisp.textContent = '';
+      enterAppAfterPin();
+      return;
+    }
+  }
+  subDisp.textContent = rawVal;
+  const ans = safeMathEval(rawVal);
+  d.value = (ans === null) ? 'Error' : String(ans);
+  justEvaluated = true;
+}
+
+// ============================================================
+// NAVIGATION & ONLINE AUTO-REFRESH
+// ============================================================
+function stopAllAudioPlayers(){
+  document.querySelectorAll('#msgs audio').forEach(aud => {
+    try { aud.pause(); aud.currentTime = 0; } catch(e){}
+  });
+}
+function pushNavState(){
+  try { history.pushState({ appNav: Date.now() }, ""); } catch(e){}
+}
+function showCalc(){
+  stopVoiceRecording();
+  stopAllAudioPlayers();
+  document.getElementById('homePage').style.display = 'none';
+  document.getElementById('chatPage').style.display = 'none';
+  document.getElementById('calcPage').style.display = 'flex';
+}
+function showHome(){
+  stopAllAudioPlayers();
+  document.getElementById('calcPage').style.display = 'none';
+  document.getElementById('chatPage').style.display = 'none';
+  document.getElementById('homePage').style.display = 'flex';
+  renderChatList();
+  pushNavState();
+}
+function backToHome(){
+  stopVoiceRecording();
+  stopAllAudioPlayers();
+  detachRoomListeners();
+  showHome();
+}
+function closeAllModals(){
+  const modals = [
+    ['settingsBox', closeSettingsModal], ['registerBox', closeRegisterModal],
+    ['setupIdBox', closeSetupIdModal],   ['myProfileBox', closeMyProfileBox],
+    ['findUserBox', closeFindUserBox],   ['delChatBox', closeDeleteChatModal],
+    ['delBox', closeDelete],              ['editBox', closeEdit],
+    ['fwdBox', closeFwd]
+  ];
+  for(const [id, closer] of modals){
+    const el = document.getElementById(id);
+    if(el && el.style.display === 'flex'){ closer(); return true; }
+  }
+  return false;
+}
+function handleSmartBack(){
+  if(closeAllModals()) return "modal";
+  if(isRecording){ stopVoiceRecording(); showToast("रेकर्डिङ रोकियो"); return "rec"; }
+  if(document.getElementById('chatPage').style.display === 'flex'){ backToHome(); return "chat"; }
+  if(document.getElementById('homePage').style.display === 'flex'){ showCalc(); return "home"; }
+  if(document.getElementById('calcPage').style.display === 'flex' && d.value === 'Error'){ clr(); return "calc-error"; }
+  return "exit";
+}
+window.onAppBackPressed = handleSmartBack;
+pushNavState();
+window.addEventListener("popstate", () => {
+  const result = handleSmartBack();
+  if(result !== "exit") pushNavState();
+});
+
+let isRefreshingOnline = false;
+async function refreshOnlineState(showBanner){
+  if(isRefreshingOnline) return;
+  isRefreshingOnline = true;
+  try {
+    await ensureFirebaseSdkLoaded();
+    if(!firebaseReady || !db){
+      initFirebaseSafe();
+    }
+    if(firebaseReady && firebase.database){
+      try { firebase.database().goOnline(); } catch(e){}
+    }
+    if(auth && !auth.currentUser){
+      await auth.signInAnonymously().catch(() => {});
+    }
+    if(auth && auth.currentUser){
+      currentAuthUid = auth.currentUser.uid;
+    }
+
+    const homeVisible = document.getElementById('homePage').style.display === 'flex';
+    const chatVisible = document.getElementById('chatPage').style.display === 'flex';
+
+    if((homeVisible || chatVisible) && myUserId && myName){
+      publishMyUserToFirebase();
+      attachUserChatsListener();
+    }
+
+    if(chatVisible && activeContactId){
+      const currentC = contacts.find(item => item.id === activeContactId);
+      if(currentC){
+        const roomToRejoin = ROOM || currentC.room || makeDirectRoomId(myUserId, currentC.peerId || currentC.name);
+        detachRoomListeners();
+        ROOM = roomToRejoin;
+        currentC.room = roomToRejoin;
+        saveContactsLocal();
+        attachRoomListeners(currentC);
+      }
+    }
+
+    if(showBanner){
+      showToast("अनलाइन जडान ताजा भयो");
+    }
+  } finally {
+    isRefreshingOnline = false;
+  }
+}
+
+window.addEventListener("online", () => {
+  refreshOnlineState(true);
+});
+
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible"){
+    refreshOnlineState(false);
+  }
+});
+
+// ============================================================
+// USER STATE
+// ============================================================
+let myUserId = sanitizeUserName(localStorage.getItem("myRegisteredUserId") || "");
+let myName = localStorage.getItem("myRegisteredName") || "";
+let myAvatar = localStorage.getItem("myChatAvatar") || "";
+let myAccountPinHash = localStorage.getItem("myAccountPinHash") || "";
+let deviceToken = localStorage.getItem("myDeviceToken");
+if(!deviceToken){
+  deviceToken = "dev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  localStorage.setItem("myDeviceToken", deviceToken);
+}
+
+function syncMyProfileUI(){
+  document.getElementById('myProfileName').textContent = myUserId || myName || "User name";
+  document.getElementById('myIdBadge').textContent = myUserId ? ("@" + myUserId) : "रजिस्टर गर्नुहोस्";
+  document.getElementById('myAvatar').src = safeUrl(myAvatar) || DEFAULT_AVATAR;
+}
+syncMyProfileUI();
+
+function enterAppAfterPin(){
+  showHome();
+  if(!firebaseReady || !db) initFirebaseSafe();
+  if(!myUserId || !myName) openSetupIdModal(false);
+  else {
+    publishMyUserToFirebase();
+    attachUserChatsListener();
+    refreshOnlineState(false);
+  }
+}
+function publishMyUserToFirebase(){
+  if(!firebaseReady || !db) return;
+  const key = userKey(myUserId);
+  if(!key || !myUserId) return;
+  const payload = {
+    userId: myUserId, userKey: key, name: myUserId,
+    pic: safeUrl(myAvatar), ownerToken: deviceToken,
+    updatedAt: Date.now()
+  };
+  if(myAccountPinHash) payload.pinHash = myAccountPinHash;
+  if(currentAuthUid) payload.ownerUid = currentAuthUid;
+  db.ref("users/" + key).update(payload).catch(() => {});
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function openSettingsModal(){
+  document.getElementById('newCalcPinInput').value = "";
+  document.getElementById('calcPinStatus').textContent = "";
+  document.getElementById('setUserNameInput').value = myUserId || "";
+  document.getElementById('setCurrentPinInput').value = "";
+  document.getElementById('setNewPinInput').value = "";
+  document.getElementById('accountSettingStatus').textContent = "";
+  document.getElementById('settingsBox').style.display = 'flex';
+}
+function closeSettingsModal(){ document.getElementById('settingsBox').style.display = 'none'; }
+
+document.getElementById('newCalcPinInput').addEventListener("input", e => {
+  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 8);
+});
+['loginPinInput','regPinInput','setCurrentPinInput','setNewPinInput'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener("input", () => {
+    el.value = el.value.replace(/\D/g, "").slice(0, 12);
+  });
+});
+['loginUserNameInput','setUserNameInput','regUserIdInput','findUserIdInput'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener("input", () => {
+    const cleaned = sanitizeUserName(el.value);
+    if(el.value !== cleaned) el.value = cleaned;
+  });
+});
+
+let isSavingPin = false;
+async function saveNewCalculatorPin(){
+  if(isSavingPin) return;
+  const pin = document.getElementById('newCalcPinInput').value.trim();
+  const statusEl = document.getElementById('calcPinStatus');
+  if(!/^\d{4,8}$/.test(pin)){
+    statusEl.style.color = "#ff5252";
+    statusEl.textContent = "कृपया ४ देखि ८ अङ्कको पिन मात्र राख्नुहोस्।";
+    return;
+  }
+  isSavingPin = true;
+  try {
+    calcPinHash = await sha256Hex(pin);
+    localStorage.setItem("calcPinHash", calcPinHash);
+    document.getElementById('newCalcPinInput').value = "";
+    statusEl.style.color = "#4CAF50";
+    statusEl.textContent = "क्याल्कुलेटर पिन सेभ भयो";
+  } catch(e){
+    statusEl.style.color = "#ff5252";
+    statusEl.textContent = "पिन सेभ गर्न सकिएन।";
+  } finally { isSavingPin = false; }
+}
+
+let isSavingAccount = false;
+async function saveUserNameAndPinFromSettings(){
+  if(isSavingAccount) return;
+  await ensureFirebaseSdkLoaded();
+  if(!firebaseReady || !db) initFirebaseSafe();
+  const newUName = sanitizeUserName(document.getElementById('setUserNameInput').value);
+  const currentPin = document.getElementById('setCurrentPinInput').value.trim();
+  const newPin = document.getElementById('setNewPinInput').value.trim();
+  const statusEl = document.getElementById('accountSettingStatus');
+
+  if(newUName.length < 3){ statusEl.style.color = "#ff5252"; statusEl.textContent = "User name कम्तीमा ३ अक्षर/अङ्कको हुनुपर्छ।"; return; }
+  let updatedPinHash = myAccountPinHash;
+  if(newPin || currentPin){
+    if(myAccountPinHash){
+      if(!/^\d{4,12}$/.test(currentPin)){ statusEl.style.color = "#ff5252"; statusEl.textContent = "कृपया सही Current Pin लेख्नुहोस्।"; return; }
+      const curHash = await sha256Hex(currentPin);
+      if(curHash !== myAccountPinHash){ statusEl.style.color = "#ff5252"; statusEl.textContent = "Current Pin मिलेन।"; return; }
+    }
+    if(newPin){
+      if(!/^\d{4,12}$/.test(newPin)){ statusEl.style.color = "#ff5252"; statusEl.textContent = "New Pin ४ देखि १२ अङ्कको हुनुपर्छ।"; return; }
+      updatedPinHash = await sha256Hex(newPin);
+    }
+  }
+
+  isSavingAccount = true;
+  statusEl.style.color = "#aaa";
+  statusEl.textContent = "अपडेट गरिँदैछ...";
+  try {
+    const newKey = userKey(newUName);
+    const oldKey = userKey(myUserId);
+    if(db){
+      const snap = await db.ref("users/" + newKey).get();
+      if(snap.exists()){
+        const existing = snap.val();
+        const sameOwner =
+          (newKey === oldKey) ||
+          (existing.ownerToken && existing.ownerToken === deviceToken) ||
+          (currentAuthUid && existing.ownerUid && existing.ownerUid === currentAuthUid) ||
+          (myAccountPinHash && existing.pinHash && existing.pinHash === myAccountPinHash);
+        if(!sameOwner){
+          statusEl.style.color = "#ff5252";
+          statusEl.textContent = "यो User name पहिले नै अरूले लिइसकेको छ।";
+          return;
+        }
+      }
+    }
+    myUserId = newUName;
+    myName = newUName;
+    if(updatedPinHash) myAccountPinHash = updatedPinHash;
+    localStorage.setItem("myRegisteredName", myName);
+    localStorage.setItem("myRegisteredUserId", myUserId);
+    if(myAccountPinHash) localStorage.setItem("myAccountPinHash", myAccountPinHash);
+    if(db){
+      const userObj = {
+        userId: myUserId, userKey: newKey, name: myName,
+        pic: safeUrl(myAvatar), ownerToken: deviceToken, updatedAt: Date.now()
+      };
+      if(myAccountPinHash) userObj.pinHash = myAccountPinHash;
+      if(currentAuthUid) userObj.ownerUid = currentAuthUid;
+      await db.ref("users/" + newKey).set(userObj);
+      if(oldKey && oldKey !== newKey){
+        await db.ref("users/" + oldKey).update({ movedTo: newKey, updatedAt: Date.now() }).catch(() => {});
+      }
+    }
+    document.getElementById('setCurrentPinInput').value = "";
+    document.getElementById('setNewPinInput').value = "";
+    syncMyProfileUI();
+    attachUserChatsListener();
+    statusEl.style.color = "#4CAF50";
+    statusEl.textContent = "User name र Pin सेभ भयो";
+  } catch(e){
+    statusEl.style.color = "#ff5252";
+    statusEl.textContent = "सेभ गर्न समस्या आयो। इन्टरनेट जाँच गर्नुहोस्।";
+  } finally { isSavingAccount = false; }
+}
+
+function wipeAllLocalPrivacyData(){
+  detachUserChatsListener();
+  detachRoomListeners();
+  localStorage.clear();
+  calcPinHash = DEFAULT_PIN_HASH;
+  myUserId = ""; myName = ""; myAvatar = ""; myAccountPinHash = "";
+  contacts = []; ROOM = ""; activeContactId = null;
+  deviceToken = "dev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  localStorage.setItem("myDeviceToken", deviceToken);
+  syncMyProfileUI();
+  renderChatList();
+  closeSettingsModal();
+  showCalc();
+  showToast("लोकल डेटा मेटाइयो");
+}
+
+function openSetupIdModal(allowCancel){
+  document.getElementById('setupModalTitle').textContent = "Login";
+  document.getElementById('loginUserNameInput').value = myUserId || "";
+  document.getElementById('loginPinInput').value = "";
+  document.getElementById('setupErrorText').textContent = "";
+  document.getElementById('setupCancelBtn').style.display = allowCancel ? "inline-flex" : "none";
+  document.getElementById('setupHeaderSpacer').style.display = allowCancel ? "inline-block" : "none";
+  document.getElementById('setupIdBox').style.display = 'flex';
+}
+function closeSetupIdModal(){ document.getElementById('setupIdBox').style.display = 'none'; }
+function openRegisterModal(){
+  document.getElementById('regUserIdInput').value = "";
+  document.getElementById('regPinInput').value = "";
+  document.getElementById('registerErrorText').textContent = "";
+  document.getElementById('registerBox').style.display = 'flex';
+}
+function closeRegisterModal(){ document.getElementById('registerBox').style.display = 'none'; }
+function switchRegisterToLogin(){ closeRegisterModal(); openSetupIdModal(Boolean(myUserId && myName)); }
+
+let isLoggingIn = false;
+async function loginExistingUser(){
+  if(isLoggingIn) return;
+  await ensureFirebaseSdkLoaded();
+  if(!firebaseReady || !db) initFirebaseSafe();
+  if(firebaseReady && firebase.database){
+    try { firebase.database().goOnline(); } catch(e){}
+  }
+  const enteredUName = sanitizeUserName(document.getElementById('loginUserNameInput').value);
+  const key = userKey(enteredUName);
+  const pinVal = document.getElementById('loginPinInput').value.trim();
+  const errEl = document.getElementById('setupErrorText');
+
+  if(key.length < 3){ errEl.style.color = "#ff5252"; errEl.textContent = "कृपया सही User name लेख्नुहोस्।"; return; }
+  if(!/^\d{4,12}$/.test(pinVal)){ errEl.style.color = "#ff5252"; errEl.textContent = "कृपया ४ देखि १२ अङ्कको Pin लेख्नुहोस्।"; return; }
+  if(!db){
+    errEl.style.color = "#ff5252";
+    errEl.textContent = "इन्टरनेट जडान भएको छैन। रिफ्रेस गरिँदैछ...";
+    scheduleInstantRefreshFromNotice("इन्टरनेट जडान भएको छैन।");
+    return;
+  }
+
+  isLoggingIn = true;
+  errEl.style.color = "#aaa"; errEl.textContent = "खाता जाँचिँदैछ...";
+  try {
+    const snap = await db.ref("users/" + key).get();
+    if(!snap.exists()){
+      errEl.style.color = "#ff5252";
+      errEl.textContent = `"${enteredUName}" भेटिएन। नयाँ आईडी बनाउन Register थिच्नुहोस्।`;
+      return;
+    }
+    let u = snap.val();
+    if(u.movedTo){
+      const movedSnap = await db.ref("users/" + userKey(u.movedTo)).get();
+      if(movedSnap.exists()) u = movedSnap.val();
+    }
+    const enteredPinHash = await sha256Hex(pinVal);
+    if(!u.pinHash){ errEl.style.color = "#ff5252"; errEl.textContent = "यो खातामा Pin सेट गरिएको छैन।"; return; }
+    if(u.pinHash !== enteredPinHash){ errEl.style.color = "#ff5252"; errEl.textContent = "User name वा Pin मिलेन।"; return; }
+
+    myUserId = u.userId || enteredUName;
+    myName = myUserId;
+    myAvatar = u.pic || "";
+    myAccountPinHash = enteredPinHash;
+    localStorage.setItem("myRegisteredUserId", myUserId);
+    localStorage.setItem("myRegisteredName", myName);
+    localStorage.setItem("myAccountPinHash", myAccountPinHash);
+    if(myAvatar) localStorage.setItem("myChatAvatar", myAvatar);
+    else localStorage.removeItem("myChatAvatar");
+
+    publishMyUserToFirebase();
+    attachUserChatsListener();
+    syncMyProfileUI();
+    closeSetupIdModal();
+    renderChatList();
+    showToast("स्वागत छ, " + myUserId);
+  } catch(e){
+    errEl.style.color = "#ff5252"; errEl.textContent = "लगइन गर्न समस्या आयो। जडान ताजा गरिँदैछ...";
+    scheduleInstantRefreshFromNotice("लगइन गर्न समस्या आयो। इन्टरनेट जाँच गर्नुहोस्।");
+  } finally { isLoggingIn = false; }
+}
+
+let isRegistering = false;
+async function registerNewUserId(){
+  if(isRegistering) return;
+  await ensureFirebaseSdkLoaded();
+  if(!firebaseReady || !db) initFirebaseSafe();
+  if(firebaseReady && firebase.database){
+    try { firebase.database().goOnline(); } catch(e){}
+  }
+  const newUName = sanitizeUserName(document.getElementById('regUserIdInput').value);
+  const key = userKey(newUName);
+  const newPin = document.getElementById('regPinInput').value.trim();
+  const errEl = document.getElementById('registerErrorText');
+
+  if(key.length < 3){ errEl.style.color = "#ff5252"; errEl.textContent = "User name कम्तीमा ३ अक्षर/अङ्कको हुनुपर्छ।"; return; }
+  if(!/^\d{4,12}$/.test(newPin)){ errEl.style.color = "#ff5252"; errEl.textContent = "Pin ४ देखि १२ अङ्कको हुनुपर्छ।"; return; }
+  if(!db){
+    errEl.style.color = "#ff5252";
+    errEl.textContent = "इन्टरनेट जडान भएको छैन। रिफ्रेस गरिँदैछ...";
+    scheduleInstantRefreshFromNotice("इन्टरनेट जडान भएको छैन।");
+    return;
+  }
+
+  isRegistering = true;
+  errEl.style.color = "#aaa"; errEl.textContent = "नयाँ आईडी बनाइँदैछ...";
+  try {
+    const snap = await db.ref("users/" + key).get();
+    if(snap.exists()){
+      errEl.style.color = "#ff5252";
+      errEl.textContent = `"${newUName}" पहिले नै दर्ता भइसकेको छ।`;
+      return;
+    }
+    const pinHash = await sha256Hex(newPin);
+    myUserId = newUName; myName = newUName; myAccountPinHash = pinHash;
+    localStorage.setItem("myRegisteredName", myName);
+    localStorage.setItem("myRegisteredUserId", myUserId);
+    localStorage.setItem("myAccountPinHash", myAccountPinHash);
+
+    const userObj = {
+      userId: myUserId, userKey: key, name: myName,
+      pinHash: myAccountPinHash, pic: safeUrl(myAvatar),
+      ownerToken: deviceToken, createdAt: Date.now(), updatedAt: Date.now()
+    };
+    if(currentAuthUid) userObj.ownerUid = currentAuthUid;
+    await db.ref("users/" + key).set(userObj);
+    syncMyProfileUI();
+    attachUserChatsListener();
+    closeRegisterModal();
+    closeSetupIdModal();
+    renderChatList();
+    showToast("नयाँ आईडी बन्यो");
+  } catch(e){
+    errEl.style.color = "#ff5252"; errEl.textContent = "आईडी बनाउन समस्या आयो। जडान ताजा गरिँदैछ...";
+    scheduleInstantRefreshFromNotice("आईडी बनाउन समस्या आयो। इन्टरनेट जाँच गर्नुहोस्।");
+  } finally { isRegistering = false; }
+}
+
+function openMyProfileModal(){
+  if(!myUserId || !myName){ openSetupIdModal(false); return; }
+  document.getElementById('profileModalNameText').textContent = myUserId;
+  document.getElementById('profileCopyStatus').textContent = "";
+  document.getElementById('myProfileBox').style.display = 'flex';
+}
+function closeMyProfileBox(){ document.getElementById('myProfileBox').style.display = 'none'; }
+function openEditMyIdFromProfile(){ closeMyProfileBox(); openSetupIdModal(true); }
+function copyMyUserId(){
+  copyTextHelper(myUserId, () => {
+    document.getElementById('profileCopyStatus').textContent = "User name कपी भयो";
+  });
+}
+function saveMyAvatarPic(input){
+  const file = input.files[0];
+  if(!file || !file.type.startsWith("image/")){ input.value = ''; return; }
+  compressImageFile(file, 200, 0.7, smallPic => {
+    myAvatar = smallPic;
+    localStorage.setItem("myChatAvatar", myAvatar);
+    syncMyProfileUI();
+    publishMyUserToFirebase();
+    closeMyProfileBox();
+    showToast("प्रोफाइल फोटो अपडेट भयो");
+  });
+  input.value = '';
+}
+
+// ============================================================
+// CHATS LIST
+// ============================================================
+let contacts = JSON.parse(localStorage.getItem("chatContacts_v3") || "[]");
+let foundUserData = null;
+let userChatsRef = null;
+let pendingDeleteContact = null;
+
+function saveContactsLocal(){
+  localStorage.setItem("chatContacts_v3", JSON.stringify(contacts));
+}
+function syncContactToFirebase(c){
+  if(!firebaseReady || !db) return;
+  const myKey = userKey(myUserId);
+  const pKey = userKey(c && c.peerId);
+  if(!myKey || !c || !pKey) return;
+  db.ref("userChats/" + myKey + "/" + pKey).set({
+    id: c.id || ("c_" + pKey), peerId: c.peerId, name: c.peerId,
+    room: c.room, pic: safeUrl(c.pic), lastMsg: c.lastMsg || "", lastTime: c.lastTime || Date.now()
+  }).catch(() => {});
+}
+function detachUserChatsListener(){
+  if(userChatsRef){ userChatsRef.off(); userChatsRef = null; }
+}
+function attachUserChatsListener(){
+  detachUserChatsListener();
+  if(!firebaseReady || !db) return;
+  const myKey = userKey(myUserId);
+  if(!myKey) return;
+  userChatsRef = db.ref("userChats/" + myKey);
+  userChatsRef.on("value", snap => {
+    const val = snap.val();
+    const cloudMap = {};
+    if(val && typeof val === "object"){
+      for(const peerK in val){
+        const item = val[peerK];
+        if(item && item.room){
+          const displayPeer = item.peerId || item.name || peerK;
+          const key = userKey(displayPeer);
+          cloudMap[key] = {
+            id: item.id || ("c_" + peerK),
+            peerId: displayPeer, name: displayPeer,
+            room: item.room, pic: safeUrl(item.pic),
+            lastMsg: item.lastMsg || "", lastTime: item.lastTime || 0
+          };
+        }
+      }
+    }
+    const localMap = {};
+    contacts.forEach(c => { localMap[userKey(c.peerId)] = c; });
+    for(const k in localMap){
+      if(!cloudMap[k]) cloudMap[k] = localMap[k];
+    }
+    contacts = Object.values(cloudMap).sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
+    saveContactsLocal();
+    renderChatList();
+  });
+}
+
+function openFindUserModal(){
+  if(!myUserId || !myName){ openSetupIdModal(false); return; }
+  foundUserData = null;
+  document.getElementById('findUserIdInput').value = "";
+  document.getElementById('findUserStatus').style.color = "#aaa";
+  document.getElementById('findUserStatus').textContent = "";
+  document.getElementById('foundUserCard').style.display = 'none';
+  document.getElementById('findUserBox').style.display = 'flex';
+}
+function closeFindUserBox(){ document.getElementById('findUserBox').style.display = 'none'; }
+
+let isSearchingUser = false;
+async function searchUserById(){
+  if(isSearchingUser) return;
+  await ensureFirebaseSdkLoaded();
+  if(!firebaseReady || !db) initFirebaseSafe();
+  if(firebaseReady && firebase.database){
+    try { firebase.database().goOnline(); } catch(e){}
+  }
+  const typedName = sanitizeUserName(document.getElementById('findUserIdInput').value);
+  const targetKey = userKey(typedName);
+  const statusEl = document.getElementById('findUserStatus');
+  const cardEl = document.getElementById('foundUserCard');
+  cardEl.style.display = 'none';
+  foundUserData = null;
+
+  if(!targetKey){ statusEl.style.color = "#ff5252"; statusEl.textContent = "कृपया साथीको User name लेख्नुहोस्।"; return; }
+  if(targetKey === userKey(myUserId)){ statusEl.style.color = "#ff9500"; statusEl.textContent = "यो तपाईं आफ्नै User name हो।"; return; }
+  if(!db){
+    statusEl.style.color = "#ff5252";
+    statusEl.textContent = "इन्टरनेट जडान भएको छैन। रिफ्रेस गरिँदैछ...";
+    scheduleInstantRefreshFromNotice("इन्टरनेट जडान भएको छैन।");
+    return;
+  }
+
+  isSearchingUser = true;
+  statusEl.style.color = "#aaa"; statusEl.textContent = "खोजिँदैछ...";
+  try {
+    const snap = await db.ref("users/" + targetKey).get();
+    if(!snap.exists()){
+      statusEl.style.color = "#ff5252";
+      statusEl.textContent = `"${typedName}" फेला परेन।`;
+      return;
+    }
+    let u = snap.val();
+    if(u.movedTo){
+      const movedSnap = await db.ref("users/" + userKey(u.movedTo)).get();
+      if(movedSnap.exists()) u = movedSnap.val();
+    }
+    const resolvedName = u.userId || u.name || typedName;
+    foundUserData = { userId: resolvedName, name: resolvedName, pic: safeUrl(u.pic) };
+    document.getElementById('foundUserPic').src = foundUserData.pic || DEFAULT_AVATAR;
+    document.getElementById('foundUserName').textContent = foundUserData.userId;
+    cardEl.style.display = 'flex';
+    statusEl.style.color = "#4CAF50"; statusEl.textContent = "प्रोफाइल भेटियो";
+  } catch(e){
+    statusEl.style.color = "#ff5252"; statusEl.textContent = "खोज्दा समस्या आयो। जडान ताजा गरिँदैछ...";
+    scheduleInstantRefreshFromNotice("खोज्दा समस्या आयो। इन्टरनेट जाँच गर्नुहोस्।");
+  } finally { isSearchingUser = false; }
+}
+
+function addFoundUserToChats(){
+  if(!foundUserData || !myUserId) return;
+  const roomId = makeDirectRoomId(myUserId, foundUserData.userId);
+  const fKey = userKey(foundUserData.userId);
+  let existing = contacts.find(c => userKey(c.peerId) === fKey || c.room === roomId);
+  if(existing){
+    existing.peerId = foundUserData.userId;
+    existing.name = foundUserData.userId;
+    existing.pic = foundUserData.pic || existing.pic;
+    existing.room = roomId;
+    saveContactsLocal();
+    syncContactToFirebase(existing);
+    closeFindUserBox();
+    renderChatList();
+    openChatWithContact(existing.id);
+    return;
+  }
+  const newContact = {
+    id: "c_" + fKey + "_" + Date.now(),
+    peerId: foundUserData.userId, name: foundUserData.userId,
+    room: roomId, pic: foundUserData.pic || "",
+    lastMsg: "", lastTime: Date.now()
+  };
+  contacts.unshift(newContact);
+  saveContactsLocal();
+  syncContactToFirebase(newContact);
+  closeFindUserBox();
+  renderChatList();
+  openChatWithContact(newContact.id);
+}
+
+function openDeleteChatModal(contactObj){
+  pendingDeleteContact = contactObj;
+  document.getElementById('delChatTargetLabel').textContent = `"${contactObj.peerId || contactObj.name}" सँगको च्याट लिस्टबाट हटाइनेछ।`;
+  document.getElementById('delChatBox').style.display = 'flex';
+}
+function closeDeleteChatModal(){ pendingDeleteContact = null; document.getElementById('delChatBox').style.display = 'none'; }
+
+async function confirmDeleteChatFromList(){
+  if(!pendingDeleteContact){ closeDeleteChatModal(); return; }
+  const target = pendingDeleteContact;
+  contacts = contacts.filter(c => c.id !== target.id && c.room !== target.room);
+  saveContactsLocal();
+  if(db && myUserId && target.peerId){
+    try { await db.ref("userChats/" + userKey(myUserId) + "/" + userKey(target.peerId)).remove(); } catch(e){}
+  }
+  if(ROOM === target.room){ detachRoomListeners(); ROOM = ""; activeContactId = null; }
+  closeDeleteChatModal();
+  renderChatList();
+}
+
+function renderChatList(){
+  const q = (document.getElementById('searchBox').value || "").trim().toLowerCase();
+  const listEl = document.getElementById('chatList');
+  listEl.innerHTML = "";
+  const filtered = contacts
+    .filter(c => !q || (c.peerId || c.name || "").toLowerCase().includes(q) || (c.lastMsg || "").toLowerCase().includes(q))
+    .sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
+
+  if(filtered.length === 0){
+    listEl.innerHTML = `<p style="text-align:center;color:#777;margin-top:34px;font-size:14px;line-height:1.5">अहिले च्याट लिस्ट खाली छ।<br>माथि <b>"खोज्नुहोस्"</b> थिचेर साथीको User name खोज्नुहोस्।</p>`;
+    return;
+  }
+  filtered.forEach(c => {
+    const row = document.createElement('div');
+    row.className = "chatRow";
+    let longPressed = false, pressTimer = null;
+    const startPress = () => {
+      longPressed = false;
+      pressTimer = setTimeout(() => { longPressed = true; openDeleteChatModal(c); }, 550);
+    };
+    const cancelPress = () => clearTimeout(pressTimer);
+    row.addEventListener('touchstart', startPress, { passive: true });
+    row.addEventListener('touchend', cancelPress);
+    row.addEventListener('touchmove', cancelPress, { passive: true });
+    row.addEventListener('mousedown', startPress);
+    row.addEventListener('mouseup', cancelPress);
+    row.addEventListener('mouseleave', cancelPress);
+    row.onclick = () => {
+      if(longPressed){ longPressed = false; return; }
+      openChatWithContact(c.id);
+    };
+    const tStr = c.lastTime ? new Date(c.lastTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true }) : "";
+    const displayPeer = c.peerId || c.name || "साथी";
+    row.innerHTML = `
+      <img src="${escapeHTML(safeUrl(c.pic) || DEFAULT_AVATAR)}" alt="">
+      <div class="chatMeta">
+        <div class="chatTop">
+          <span class="chatName">${escapeHTML(displayPeer)}</span>
+          <span class="chatTime">${escapeHTML(tStr)}</span>
+        </div>
+        <div class="chatLast">${escapeHTML(c.lastMsg || "")}</div>
+      </div>
+    `;
+    listEl.appendChild(row);
+  });
+}
+
+// ============================================================
+// ACTIVE ROOM
+// ============================================================
+let activeContactId = null, ROOM = "", replyData = null, msgStore = {};
+let delKey = "", delMode = "normal", editKey = "", fwdKey = "";
+let otherTyping = false, lastStatus = "Offline", typingTimer = null, roomRefs = [];
+let renderDebounce = null;
+
+function scheduleOrderedRender(){
+  clearTimeout(renderDebounce);
+  renderDebounce = setTimeout(renderOrderedMessages, 25);
+}
+function renderOrderedMessages(){
+  const msgsEl = document.getElementById('msgs');
+  if(!msgsEl) return;
+  const hidden = JSON.parse(localStorage.getItem("hiddenMsgs_" + ROOM) || "[]");
+  const prevScrollBottom = msgsEl.scrollHeight - msgsEl.scrollTop;
+  const wasNearBottom = prevScrollBottom <= 100;
+  const orderedEntries = Object.entries(msgStore)
+    .filter(([key, m]) => m && !hidden.includes(key))
+    .sort(([ka, a], [kb, b]) => {
+      const ta = Number(a.time || 0), tb = Number(b.time || 0);
+      if(ta !== tb) return ta - tb;
+      return String(ka).localeCompare(String(kb));
+    });
+  const fragment = document.createDocumentFragment();
+  for(const [key, m] of orderedEntries){
+    fragment.appendChild(renderMessageElement(key, m));
+  }
+  msgsEl.innerHTML = "";
+  msgsEl.appendChild(fragment);
+  if(wasNearBottom || orderedEntries.length <= 2) msgsEl.scrollTop = msgsEl.scrollHeight;
+  else msgsEl.scrollTop = Math.max(0, msgsEl.scrollHeight - prevScrollBottom);
+}
+
+function detachRoomListeners(){
+  roomRefs.forEach(ref => { try { ref.off(); } catch(e){} });
+  roomRefs = [];
+  clearTimeout(renderDebounce);
+  otherTyping = false;
+  lastStatus = "Offline";
+  msgStore = {};
+  cancelReply();
+}
+
+async function openChatWithContact(contactId){
+  const c = contacts.find(item => item.id === contactId);
+  if(!c) return;
+  detachRoomListeners();
+  activeContactId = c.id;
+  ROOM = c.room || makeDirectRoomId(myUserId, c.peerId || c.name);
+  c.room = ROOM;
+  saveContactsLocal();
+  document.getElementById('partnerName').textContent = c.peerId || c.name || "साथी";
+  document.getElementById('partnerPic').src = safeUrl(c.pic) || DEFAULT_AVATAR;
+  document.getElementById('partnerSubInfo').textContent = "Offline";
+  document.getElementById('partnerSubInfo').style.color = "#888";
+  document.getElementById('msgs').innerHTML = "";
+  document.getElementById('homePage').style.display = 'none';
+  document.getElementById('calcPage').style.display = 'none';
+  document.getElementById('chatPage').style.display = 'flex';
+  pushNavState();
+
+  await ensureFirebaseSdkLoaded();
+  if(!firebaseReady || !db) initFirebaseSafe();
+  if(firebaseReady && firebase.database){
+    try { firebase.database().goOnline(); } catch(e){}
+  }
+  if(activeContactId === c.id && document.getElementById('chatPage').style.display === 'flex'){
+    attachRoomListeners(c);
+  }
+}
+
+function updateStatusDisplay(){
+  const st = document.getElementById('partnerSubInfo');
+  if(otherTyping){ st.textContent = "Typing..."; st.style.color = "#ff9500"; }
+  else if(lastStatus === "Online"){ st.textContent = "Online"; st.style.color = "#4CAF50"; }
+  else { st.textContent = "Offline"; st.style.color = "#888"; }
+}
+
+function attachRoomListeners(contactObj){
+  if(!db) return;
+  const myActorKey = userKey(myUserId) || deviceToken;
+  const statusRef = db.ref("status/" + ROOM + "/" + myActorKey);
+  const connectedRef = db.ref(".info/connected");
+  const typingAllRef = db.ref("typing/" + ROOM);
+  const statusAllRef = db.ref("status/" + ROOM);
+  const chatsRef = db.ref("chats/" + ROOM).orderByChild("time");
+
+  connectedRef.on("value", snap => {
+    if(snap.val() === true){
+      statusRef.onDisconnect().set({ name: myName, state: "Offline", time: Date.now() }).catch(() => {});
+      statusRef.set({ name: myName, state: "Online", time: Date.now() }).catch(() => {});
+    }
+  });
+  typingAllRef.on("value", snap => {
+    const t = snap.val() || {};
+    otherTyping = false;
+    for(const uid in t){
+      if(uid !== myActorKey && t[uid] && t[uid].typing){ otherTyping = true; break; }
+    }
+    updateStatusDisplay();
+  });
+  statusAllRef.on("value", snap => {
+    const s = snap.val() || {};
+    lastStatus = "Offline";
+    for(const uid in s){
+      if(uid !== myActorKey && s[uid] && s[uid].state === "Online"){ lastStatus = "Online"; break; }
+    }
+    updateStatusDisplay();
+  });
+  chatsRef.on("child_added", snap => {
+    const key = snap.key;
+    const m = snap.val();
+    if(!m) return;
+    msgStore[key] = Object.assign({}, m, { time: Number(m.time || 0) });
+    const preview = m.type === "photo"
+      ? (m.purgedFromFirebase ? "फोटो स्टोरेजबाट हटाइयो" : "Photo")
+      : m.type === "audio" ? "Voice" : (m.text || "");
+    contactObj.lastMsg = preview;
+    contactObj.lastTime = msgStore[key].time || Date.now();
+    saveContactsLocal();
+    syncContactToFirebase(contactObj);
+    if(!isMineMsg(m) && document.getElementById('chatPage').style.display === 'flex'){
+      db.ref("chats/" + ROOM + "/" + key + "/seen").set(true).catch(() => {});
+    }
+    scheduleOrderedRender();
+  });
+  chatsRef.on("child_changed", snap => {
+    const key = snap.key;
+    const m = snap.val();
+    if(!m) return;
+    msgStore[key] = Object.assign({}, m, { time: Number(m.time || 0) });
+    scheduleOrderedRender();
+  });
+  chatsRef.on("child_removed", snap => {
+    delete msgStore[snap.key];
+    scheduleOrderedRender();
+  });
+  roomRefs = [connectedRef, typingAllRef, statusAllRef, chatsRef];
+}
+
+window.addEventListener("beforeunload", () => {
+  if(db && ROOM){
+    const myActorKey = userKey(myUserId) || deviceToken;
+    db.ref("status/" + ROOM + "/" + myActorKey).set({ name: myName, state: "Offline", time: Date.now() }).catch(() => {});
+  }
+});
+
+document.getElementById('chatInput').addEventListener("input", () => {
+  if(!db || !ROOM) return;
+  const myActorKey = userKey(myUserId) || deviceToken;
+  db.ref("typing/" + ROOM + "/" + myActorKey).set({ name: myName, typing: true, time: Date.now() }).catch(() => {});
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => {
+    db.ref("typing/" + ROOM + "/" + myActorKey).remove().catch(() => {});
+  }, 2000);
+});
+
+// ============================================================
+// MEDIA HELPERS
+// ============================================================
+function compressImageToBlob(file, maxDim, quality, cb){
+  const reader = new FileReader();
+  reader.onerror = () => showToast("फोटो पढ्न सकिएन।");
+  reader.onload = function(e){
+    const img = new Image();
+    img.onerror = () => showToast("अमान्य फोटो फाइल।");
+    img.onload = function(){
+      const canvas = document.createElement('canvas');
+      let w = img.width, h = img.height;
+      if(w > maxDim || h > maxDim){
+        if(w > h){ h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      canvas.toBlob(blob => cb(blob, canvas.toDataURL('image/jpeg', quality)), 'image/jpeg', quality);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function compressImageFile(file, maxDim, quality, cb){
+  compressImageToBlob(file, maxDim, quality, (_blob, dataUrl) => cb(dataUrl));
+}
+
+async function uploadMediaToStorage(roomId, ext, blobOrFile, fallbackDataUrl){
+  const path = "chat_media/" + roomId + "/" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) + "." + ext;
+  if(!storage){
+    if(fallbackDataUrl) return { url: fallbackDataUrl, storagePath: "" };
+    throw new Error("Storage उपलब्ध छैन।");
+  }
+  try {
+    const ref = storage.ref().child(path);
+    await ref.put(blobOrFile);
+    const url = await ref.getDownloadURL();
+    return { url, storagePath: path };
+  } catch(e){
+    if(fallbackDataUrl) return { url: fallbackDataUrl, storagePath: "" };
+    throw e;
+  }
+}
+async function removeStorageFileIfExists(storagePath){
+  if(!storage || !storagePath) return;
+  try { await storage.ref().child(storagePath).delete(); } catch(e){}
+}
+
+// ============================================================
+// MESSAGES
+// ============================================================
+function isMineMsg(m){
+  const actor = userKey(myUserId) || deviceToken;
+  if(m.senderKey) return m.senderKey === actor || m.senderKey === deviceToken;
+  if(m.senderId) return userKey(m.senderId) === actor || m.senderId === deviceToken;
+  return userKey(m.name) === userKey(myName);
+}
+function getMediaUrl(m){ return safeUrl(m.mediaUrl || (m.type !== "text" ? m.text : "")); }
+
+function replyMsg(key){
+  const m = msgStore[key];
+  if(!m) return;
+  const preview = m.type === "photo"
+    ? (m.purgedFromFirebase ? "हटाइएको फोटो" : "Photo")
+    : m.type === "audio" ? "Voice" : (m.text || "");
+  replyData = { name: m.name || "User", text: preview };
+  document.getElementById('replyName').textContent = replyData.name;
+  document.getElementById('replyText').textContent = replyData.text.slice(0, 60);
+  document.getElementById('replyBar').style.display = 'block';
+  document.getElementById('chatInput').focus();
+  hideOpts();
+}
+function cancelReply(){ replyData = null; document.getElementById('replyBar').style.display = 'none'; }
+function hideOpts(){ document.querySelectorAll('.msg').forEach(el => el.classList.remove('show-opt')); }
+function formatReactions(reactions){
+  if(!reactions) return "";
+  const list = [];
+  for(const em in reactions){ if(reactions[em]) list.push(escapeHTML(em)); }
+  return list.join(" ");
+}
+
+function renderMessageElement(key, m){
+  const mine = isMineMsg(m);
+  const div = document.createElement('div');
+  div.className = "msg " + (mine ? "me" : "other");
+  div.id = "msg-" + key;
+  const timeStr = new Date(m.time || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+  const tick = mine ? `<span class='tick ${m.seen ? "seen" : ""}' id='tick-${key}'>${m.seen ? "✓✓" : "✓"}</span>` : "";
+
+  let quote = "";
+  if(m.forwarded) quote += `<small style='opacity:.7'>Forwarded</small><br>`;
+  if(m.replyText) quote += `<div class='replyQuote'><b>${escapeHTML(m.replyName || "")}</b><br>${escapeHTML(m.replyText)}</div>`;
+
+  let body = `<small style='font-size:10px;opacity:.7'>${escapeHTML(m.name || "User")}</small><br>`;
+  const mediaSrc = getMediaUrl(m);
+
+  if(m.type === "photo"){
+    if(!m.purgedFromFirebase && mediaSrc){
+      body += `<img src="${escapeHTML(mediaSrc)}" alt="Shared photo"><br><button type='button' class='dlBtn' onclick="downloadPhotoByKey('${key}')">${SVG_ICONS.download}<span>फोनमा डाउनलोड</span></button>`;
+    } else {
+      body += `<span class='purgedNote'>यो तस्बिर Firebase भण्डारणबाट सदाका लागि हटाइएको छ।</span>`;
+    }
+  } else if(m.type === "audio" && mediaSrc){
+    body += `<audio controls preload="metadata" src="${escapeHTML(mediaSrc)}"></audio>`;
+  } else {
+    body += `<span class='msgText'>${escapeHTML(m.text || "")}</span>` + (m.edited ? ` <small style='opacity:.65'>(edited)</small>` : "");
+  }
+  const reactText = formatReactions(m.reactions);
+  const reactHTML = reactText ? `<div class='reactions'>${reactText}</div>` : "";
+
+  let opts = `<div class='optWrap'>
+    <button type='button' class='optBtn' onclick="replyMsg('${key}')">${SVG_ICONS.reply}<span>Reply</span></button>
+    <button type='button' class='optBtn' onclick="reactMsg('${key}','👍')">👍</button>
+    <button type='button' class='optBtn' onclick="reactMsg('${key}','❤️')">❤️</button>
+    <button type='button' class='optBtn' onclick="reactMsg('${key}','😂')">😂</button><br>
+    <button type='button' class='optBtn' onclick="forwardMsg('${key}')">${SVG_ICONS.forward}<span>Forward</span></button>`;
+  if(mine && (!m.type || m.type === "text")){
+    opts += `<button type='button' class='optBtn' onclick="openEdit('${key}')">${SVG_ICONS.edit}<span>Edit</span></button>`;
+  }
+  if(m.type === "photo" && !m.purgedFromFirebase){
+    opts += `<button type='button' class='optBtn dangerCloud' onclick="deletePhotoFromFirebase('${key}')">${SVG_ICONS.trash}<span>Firebase बाट सदाको लागि डिलिट</span></button>`;
+  } else {
+    opts += `<button type='button' class='optBtn' onclick="deleteMsg('${key}')">${SVG_ICONS.trash}<span>Delete</span></button>`;
+  }
+  opts += `</div>`;
+
+  div.innerHTML = `${quote}${body}<br>${reactHTML}${opts}<div class='msgTime'>${escapeHTML(timeStr)} ${tick}</div>`;
+
+  let pressTimer;
+  const startPress = () => { pressTimer = setTimeout(() => { hideOpts(); div.classList.add('show-opt'); }, 550); };
+  const endPress = () => clearTimeout(pressTimer);
+  div.addEventListener('touchstart', startPress, { passive: true });
+  div.addEventListener('touchend', endPress);
+  div.addEventListener('touchmove', endPress, { passive: true });
+  div.addEventListener('mousedown', startPress);
+  div.addEventListener('mouseup', endPress);
+  div.addEventListener('mouseleave', endPress);
+  div.addEventListener('click', e => {
+    if(!e.target.closest('.optBtn') && !e.target.closest('.dlBtn')) div.classList.remove('show-opt');
+  });
+  return div;
+}
+
+function deleteMsg(key){
+  delKey = key; delMode = "normal";
+  document.getElementById('delModalTitle').textContent = "यो म्यासेज मेटाउने हो?";
+  document.getElementById('delModalSub').textContent = "";
+  document.getElementById('delBox').style.display = 'flex';
+}
+function deletePhotoFromFirebase(key){
+  delKey = key; delMode = "purgePhoto"; hideOpts();
+  document.getElementById('delModalTitle').textContent = "तस्बिर Firebase बाट सदाका लागि डिलिट गर्ने?";
+  document.getElementById('delModalSub').textContent = "डिलिट गरेपछि Firebase भण्डारणको ठाउँ खाली हुन्छ र यो फोटो फेरि डाउनलोड गर्न मिल्दैन।";
+  document.getElementById('delBox').style.display = 'flex';
+}
+function closeDelete(){ delMode = "normal"; document.getElementById('delModalSub').textContent = ""; document.getElementById('delBox').style.display = 'none'; }
+
+async function confirmDelete(){
+  if(!delKey || !ROOM){ closeDelete(); return; }
+  const m = msgStore[delKey];
+  if(delMode === "purgePhoto"){
+    try {
+      if(m && m.storagePath) await removeStorageFileIfExists(m.storagePath);
+      if(db) await db.ref("chats/" + ROOM + "/" + delKey).update({
+        text: "", mediaUrl: "", storagePath: "",
+        purgedFromFirebase: true, purgedAt: Date.now()
+      });
+    } catch(e){ showToast("डिलिट गर्न समस्या आयो।"); }
+    closeDelete(); return;
+  }
+  const el = document.getElementById("msg-" + delKey);
+  if(m && isMineMsg(m)){
+    if(db) db.ref("chats/" + ROOM + "/" + delKey).remove().catch(() => showToast("म्यासेज मेटाउन सकिएन।"));
+  } else {
+    const h = JSON.parse(localStorage.getItem("hiddenMsgs_" + ROOM) || "[]");
+    if(!h.includes(delKey)){ h.push(delKey); localStorage.setItem("hiddenMsgs_" + ROOM, JSON.stringify(h)); }
+    if(el){ el.remove(); renderOrderedMessages(); }
+  }
+  closeDelete();
+}
+
+function openEdit(key){
+  if(!msgStore[key]) return;
+  editKey = key;
+  document.getElementById('editInput').value = msgStore[key].text || "";
+  document.getElementById('editBox').style.display = 'flex';
+}
+function closeEdit(){ document.getElementById('editBox').style.display = 'none'; }
+function confirmEdit(){
+  const v = document.getElementById('editInput').value.trim();
+  if(v && editKey && ROOM && db){
+    db.ref("chats/" + ROOM + "/" + editKey).update({ text: v, edited: true }).catch(() => showToast("म्यासेज सच्याउन सकिएन।"));
+  }
+  closeEdit();
+}
+
+function forwardMsg(key){ fwdKey = key; document.getElementById('fwdBox').style.display = 'flex'; }
+function closeFwd(){ document.getElementById('fwdBox').style.display = 'none'; }
+function confirmFwd(){
+  const m = msgStore[fwdKey];
+  if(!m){ closeFwd(); return; }
+  if(m.type === "photo" && (m.purgedFromFirebase || !getMediaUrl(m))){
+    showToast("यो तस्बिर हटाइसकिएको छ — forward गर्न मिल्दैन।");
+    closeFwd(); return;
+  }
+  if(m.type === "audio" && !getMediaUrl(m)){
+    showToast("यो भ्वाइस हटाइसकिएको छ — forward गर्न मिल्दैन।");
+    closeFwd(); return;
+  }
+  if(ROOM && db){
+    const payload = {
+      senderId: myUserId || deviceToken,
+      senderKey: userKey(myUserId) || deviceToken,
+      name: myName || myUserId,
+      text: m.type === "text" ? m.text : "",
+      mediaUrl: (m.type === "photo" || m.type === "audio") ? getMediaUrl(m) : "",
+      type: m.type || "text",
+      time: Date.now(),
+      forwarded: true
+    };
+    if(m.storagePath && m.type !== "text") payload.storagePath = m.storagePath;
+    db.ref("chats/" + ROOM).push(payload).catch(() => showToast("Forward गर्न सकिएन।"));
+  }
+  closeFwd();
+}
+
+function reactMsg(key, emoji){
+  if(!ROOM || !db) return;
+  const m = msgStore[key];
+  const current = (m && m.reactions && m.reactions[emoji]) ? true : false;
+  db.ref("chats/" + ROOM + "/" + key + "/reactions/" + emoji).set(!current).catch(() => {});
+  hideOpts();
+}
+
+let isSendingMsg = false;
+async function sendMsg(){
+  if(isSendingMsg) return;
+  if(!ROOM){ showToast("पहिले साथीको च्याट खोल्नुहोस्।"); return; }
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if(!text) return;
+
+  isSendingMsg = true;
+  try {
+    await ensureFirebaseSdkLoaded();
+    if(!firebaseReady || !db) initFirebaseSafe();
+    if(firebaseReady && firebase.database){
+      try { firebase.database().goOnline(); } catch(e){}
+    }
+    if(!db){
+      showToast("इन्टरनेट जडान भएको छैन। एप्लिकेसन बन्द गरेर फेरि खोल्नुहोस्।");
+      scheduleInstantRefreshFromNotice("इन्टरनेट जडान भएको छैन — नेट जाँच गर्नुहोस्।");
+      return;
+    }
+
+    const now = Date.now();
+    const sKey = userKey(myUserId) || deviceToken;
+    const data = {
+      senderId: myUserId || deviceToken,
+      senderKey: sKey,
+      name: myName || myUserId || "User",
+      text, type: "text", time: now
+    };
+    if(replyData){ data.replyName = replyData.name; data.replyText = replyData.text; }
+
+    await db.ref("chats/" + ROOM).push(data);
+    const activeC = contacts.find(item => item.room === ROOM || item.id === activeContactId);
+    if(activeC){
+      activeC.lastMsg = text;
+      activeC.lastTime = now;
+      saveContactsLocal();
+      syncContactToFirebase(activeC);
+      const peerK = userKey(activeC.peerId || activeC.name);
+      const myK = userKey(myUserId);
+      if(peerK && myK){
+        db.ref("userChats/" + peerK + "/" + myK).update({
+          id: "c_" + myK, peerId: myUserId, name: myName || myUserId,
+          room: ROOM, pic: safeUrl(myAvatar),
+          lastMsg: text, lastTime: now
+        }).catch(() => {});
+      }
+    }
+    cancelReply();
+    inp.value = '';
+  } catch(err){
+    showToast("म्यासेज पठाउन सकिएन ,एप्लिकेसन बन्द गरेर फेरि खोल्नुहोस्। ...");
+    scheduleInstantRefreshFromNotice("म्यासेज पठाउन सकिएन। इन्टरनेट जाँच गर्नुहोस्।");
+  } finally {
+    isSendingMsg = false;
+  }
+}
+
+function sendPhoto(input){
+  if(!ROOM || !db) return;
+  const file = input.files[0];
+  input.value = '';
+  if(!file || !file.type.startsWith("image/")) return;
+  showToast("फोटो अपलोड हुँदैछ...");
+  compressImageToBlob(file, 800, 0.72, async (blob, dataUrl) => {
+    try {
+      const uploaded = await uploadMediaToStorage(ROOM, "jpg", blob || file, dataUrl);
+      await db.ref("chats/" + ROOM).push({
+        senderId: myUserId || deviceToken,
+        senderKey: userKey(myUserId) || deviceToken,
+        name: myName || myUserId,
+        text: "", mediaUrl: uploaded.url, storagePath: uploaded.storagePath,
+        type: "photo", time: Date.now()
+      });
+    } catch(e){ showToast("फोटो पठाउन सकिएन।"); }
+  });
+}
+
+function sendAudioFile(input){
+  if(!ROOM || !db) return;
+  const file = input.files[0];
+  input.value = '';
+  if(!file || !file.type.startsWith("audio/")) return;
+  if(file.size > 4 * 1024 * 1024){ showToast("अडियो फाइल ४ MB भन्दा सानो हुनुपर्छ।"); return; }
+  showToast("अडियो अपलोड हुँदैछ...");
+  const reader = new FileReader();
+  reader.onerror = () => showToast("अडियो फाइल पढ्न सकिएन।");
+  reader.onload = async () => {
+    try {
+      const ext = (file.name && file.name.split('.').pop()) ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, "") : "mp3";
+      const uploaded = await uploadMediaToStorage(ROOM, ext || "mp3", file, reader.result);
+      await db.ref("chats/" + ROOM).push({
+        senderId: myUserId || deviceToken,
+        senderKey: userKey(myUserId) || deviceToken,
+        name: myName || myUserId,
+        text: "", mediaUrl: uploaded.url, storagePath: uploaded.storagePath,
+        type: "audio", time: Date.now()
+      });
+    } catch(e){ showToast("अडियो पठाउन सकिएन।"); }
+  };
+  reader.readAsDataURL(file);
+}
+
+function downloadPhotoByKey(key){
+  const m = msgStore[key];
+  const src = m ? getMediaUrl(m) : "";
+  if(!m || m.purgedFromFirebase || !src){ showToast("यो फोटो हटाइसकिएको छ।"); return; }
+  fetch(src).then(r => r.blob()).then(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'photo-' + (m.time || Date.now()) + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }).catch(() => {
+    const w = window.open('', '_blank');
+    if(w) w.document.write('<h2 style="font-family:sans-serif;text-align:center">फोटोमा लामो थिचेर Save गर्नुहोस्</h2><img src="' + escapeHTML(src) + '" style="width:100%">');
+  });
+}
+
+document.getElementById('chatInput').addEventListener("keydown", e => { if(e.key === "Enter") sendMsg(); });
+
+function toggleEmoji(){
+  const b = document.getElementById('emojiBox');
+  b.style.display = b.style.display === 'block' ? 'none' : 'block';
+}
+function addEmoji(e){
+  const inp = document.getElementById('chatInput');
+  inp.value += e;
+  inp.focus();
+}
+
+let recorder = null, chunks = [], isRecording = false, recTimeout = null;
+const MIC_SVG_HTML = document.getElementById('voiceBtn').innerHTML;
+
+function stopVoiceRecording(){
+  if(recorder && isRecording){
+    clearTimeout(recTimeout);
+    recorder.stop();
+    isRecording = false;
+    document.getElementById('recBar').style.display = 'none';
+    document.getElementById('voiceBtn').innerHTML = MIC_SVG_HTML;
+  }
+}
+async function toggleVoice(){
+  if(!ROOM || !db) return;
+  if(!isRecording){
+    try{
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        showToast("यो ब्राउजरमा माइक उपलब्ध छैन।");
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      chunks = [];
+      recorder.ondataavailable = e => { if(e.data && e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        stream.getTracks().forEach(t => t.stop());
+        if(blob.size === 0) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const ext = blob.type.includes("mp4") ? "m4a" : "webm";
+            const uploaded = await uploadMediaToStorage(ROOM, ext, blob, reader.result);
+            await db.ref("chats/" + ROOM).push({
+              senderId: myUserId || deviceToken,
+              senderKey: userKey(myUserId) || deviceToken,
+              name: myName || myUserId,
+              text: "", mediaUrl: uploaded.url, storagePath: uploaded.storagePath,
+              type: "audio", time: Date.now()
+            });
+          } catch(e){ showToast("भ्वाइस पठाउन सकिएन।"); }
+        };
+        reader.readAsDataURL(blob);
+      };
+      recorder.start();
+      isRecording = true;
+      document.getElementById('recBar').style.display = 'block';
+      document.getElementById('voiceBtn').innerHTML = SVG_ICONS.stop;
+      recTimeout = setTimeout(stopVoiceRecording, 60000);
+    } catch(err){
+      showToast("माइक्रोफोन अनुमति दिनुहोस्।");
+    }
+  } else {
+    stopVoiceRecording();
+  }
+}
+
+initFirebaseSafe();
+</script>
+</body>
+</html>
+    
