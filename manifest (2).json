@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "SajiloCalculator",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Sajilo",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "id": "com.sajilo.calculator",
+  "description": "This is scientific calculator"
+}
